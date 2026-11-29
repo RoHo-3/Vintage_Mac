@@ -133,6 +133,8 @@ static Row *AddRow(const char *text, short act, long arg)
     r->arrow = r->check = r->checked = r->current = r->indent = r->sep = 0;
     r->icon = 0;
     r->title = 0;
+    r->tk = r->dot = 0;                  /* (a reused row kept its dot: the
+                                            Goals met splotch, build 170) */
     return r;
 }
 
@@ -414,7 +416,8 @@ static void BuildStats(void)
             Doc_VersionStamp(when, d);   /* "Nov 28 19.40": keep "Nov 28" */
             for (k = 1; k <= d[0]; k++) if (d[k] == ' ' && ++sp == 2) { d[0] = (unsigned char)(k - 1); break; }
             CopyP(d, r->value, 31);
-            r->current = (gStatsShow >> i) & 1;   /* new: bold */
+            /* plain, like the rows above (Robert): the drawer's dot and the
+               note at the top already say a milestone is new */
             n++;
         }
     if (!n) AddRow("None yet: keep writing", aInfo, 0);

@@ -20,6 +20,11 @@
 #define kColumnW      420        /* text column width */
 #define kTopPadBase   24
 static short gTopPad = kTopPadBase;     /* more while the find bar is open */
+static short gInset;                     /* the find bar's share of it */
+static Boolean gViewing, gWantDiffs;     /* (defined below with the viewing code) */
+#define kBand 12                         /* a past version: the frame's top and
+                                            bottom bands, as at the sides */
+static short ViewBand(void) { return (gViewing && gWantDiffs) ? kBand : 0; }
 #define kTopPad       gTopPad
 #define kBottomPad    14
 #define kBlinkTicks   30
@@ -67,7 +72,7 @@ static Boolean  gOffOK;
 #define SelEnd()   (gAnchor < gCaret ? gCaret : gAnchor)
 #define HasSel()   (gAnchor != gCaret)
 
-static short Bottom(void) { return gWin->portRect.bottom - kBottomPad; }
+static short Bottom(void) { return gWin->portRect.bottom - kBottomPad - ViewBand(); }
 static void ShowCaret(void);
 
 /* ---- undo -------------------------------------------------------------- */
@@ -460,6 +465,37 @@ static void Margins(short top, short bottom, short shift)
     PenNormal();
 }
 
+/* A past version's frame, top and bottom: the dimmed band right across,
+   the two dotted lines turning the corner to meet the sides. They sit
+   outside the lines' area, so only a full redraw draws them. */
+static void ViewBands(void)
+{
+    Rect r;
+    short xs[4], t0 = kStripH + gInset, b0 = Bottom(), bot = gWin->portRect.bottom;
+    short yo = t0 + kBand - 5, yi = yo + 3;          /* top: outer, inner */
+    short bi = b0 + 1, bo = bi + 3;                  /* bottom: inner, outer */
+    xs[0] = kLeft - 22; xs[1] = kLeft - 19;
+    xs[2] = kLeft + kColumnW + 16; xs[3] = kLeft + kColumnW + 19;
+    SetRect(&r, 0, t0, gWin->portRect.right - 2, t0 + kBand); EraseRect(&r);
+    SetRect(&r, 0, b0, gWin->portRect.right - 2, bot); EraseRect(&r);
+    PenPat(&qd.gray);
+    SetRect(&r, 0, t0, gWin->portRect.right - 2, yo - 1); PaintRect(&r);
+    SetRect(&r, 0, bo + 2, gWin->portRect.right - 2, bot); PaintRect(&r);
+    PenNormal();
+    Margins(yo - 1, t0 + kBand, 0);      /* the sides, down into the corners */
+    Margins(b0, bo + 2, 0);
+    SetRect(&r, xs[1], yo - 1, xs[1] + 1, yi); EraseRect(&r);   /* the inner lines */
+    SetRect(&r, xs[2], yo - 1, xs[2] + 1, yi); EraseRect(&r);   /* stop at the */
+    SetRect(&r, xs[1], bi + 1, xs[1] + 1, bo + 2); EraseRect(&r);   /* inner rule */
+    SetRect(&r, xs[2], bi + 1, xs[2] + 1, bo + 2); EraseRect(&r);
+    PenPat(&qd.gray);
+    SetRect(&r, xs[0], yo, xs[3] + 1, yo + 1); PaintRect(&r);   /* outer */
+    SetRect(&r, xs[1], yi, xs[2] + 1, yi + 1); PaintRect(&r);   /* inner */
+    SetRect(&r, xs[1], bi, xs[2] + 1, bi + 1); PaintRect(&r);
+    SetRect(&r, xs[0], bo, xs[3] + 1, bo + 1); PaintRect(&r);
+    PenNormal();
+}
+
 static void DrawLine(long line, short y)
 {
     Rect r, dst;
@@ -662,6 +698,7 @@ void Ed_DrawAll(void)
         EraseRect(&r);
     }
     SetRect(&gThumb, 0, 0, 0, 0);        /* its column was just cleared */
+    if (ViewBand()) ViewBands();         /* a version: the frame's top and bottom */
     DrawLines(gTop, kToEnd);             /* (clears below the last line too) */
     ShowCaret();
 }
@@ -2037,8 +2074,9 @@ static Boolean TKAt(long p, long len)
 
 void Ed_SetTopInset(short px)            /* the page starts px lower (find bar) */
 {
-    if (gTopPad == kTopPadBase + px) return;
-    gTopPad = kTopPadBase + px;
+    gInset = px;
+    if (gTopPad == kTopPadBase + px + ViewBand()) return;
+    gTopPad = kTopPadBase + px + ViewBand();
     ScrollToCaret();
     Ed_DrawAll();
 }
@@ -2205,6 +2243,11 @@ Boolean Ed_Viewing(void) { return gViewing; }
 
 /* Show text t (copied in) read only; the live text is kept. diffs: mark
    paragraphs not in the live text (a version: yes; Help: no). */
+static void Repad(void)                  /* the bands come and go with a view */
+{
+    gTopPad = kTopPadBase + gInset + ViewBand();
+}
+
 Boolean Ed_ViewText(const char *t, long n, Boolean diffs)
 {
     gWantDiffs = diffs;
@@ -2217,6 +2260,7 @@ Boolean Ed_ViewText(const char *t, long n, Boolean diffs)
         HashLive();
         gViewing = true;
     }
+    Repad();
     HideCaret();
     ShowText(t, n, gTop);
     return true;
@@ -2226,6 +2270,7 @@ void Ed_ViewEnd(void)
 {
     if (!gViewing) return;
     gViewing = false;
+    Repad();
     TB_Replace(0, TB_Len(), gLive, gLiveLen);
     DisposePtr(gLive); gLive = 0;
     if (gLiveHash) { DisposePtr((Ptr)gLiveHash); gLiveHash = 0; }
