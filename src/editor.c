@@ -1112,9 +1112,10 @@ void Ed_Paste(void)
     long offset, n;
     if (!h) return;
     n = GetScrap(h, 'TEXT', &offset);
-    if (n > 0) {
+    if (n > 0 && !gViewing) {
         HLock(h);
         InsertText(*h, n, false);
+        Chrome_PastedText(*h, n);        /* already written: Stats skips them */
         HUnlock(h);
     }
     DisposeHandle(h);

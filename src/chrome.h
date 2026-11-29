@@ -43,4 +43,5 @@ void Chrome_SetClockStart(unsigned long t); /* a Move Library reopen */
 void Chrome_HideMenuBar(void);
 void Chrome_ShowMenuBar(void);
 
+void Chrome_PastedText(const char *t, long n);   /* not new words: Stats skips them */
 #endif

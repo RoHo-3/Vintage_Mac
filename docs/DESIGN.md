@@ -445,7 +445,11 @@ it), under the principle "how we respect the people who write with it".
   writing's own in an invisible "Writing Stats" file in its folder (it
   travels with it). Written at most every two minutes at a pause, when
   another document opens, and at quit, so a floppy isn't written on every
-  pause. Days are counted, never as a streak.
+  pause. Days are counted, never as a streak. **Pasted words don't
+  count** (build 146): they were already credited when first typed, so
+  copying from one document to another isn't double credit. Focus goals
+  still count the page. Revisit if writers ask (on a modern build, pastes
+  from the web or an AI would be a separate question).
 - **Milestones:** 1,000 / 10,000 / 50,000 / 100,000 / 250,000 words; 10 /
   50 / 100 / 500 hours; written on 7 / 30 / 100 / 365 days; first, 10th,
   50th document; first / 10 / 50 / 100 goals met; first cut, 100 cuts;

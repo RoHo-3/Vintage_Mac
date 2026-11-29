@@ -180,12 +180,35 @@ static void DrawDot(void)
         FrameOval(&r);                   /* empty ring: unsaved changes */
 }
 
-/* New words since the last count go to Stats for Writers; then the count
-   is the new base. */
+/* Pasted words are words already written (copied from another place):
+   Stats for Writers credits them once, when they were typed, so a paste
+   is taken off the next credit. (Focus goals still count the page.)
+   Revisit if writers say otherwise. */
+static long gPasted;
+
+void Chrome_PastedText(const char *t, long n)
+{
+    long p, w = 0;
+    Boolean in = false;
+    unsigned char c;
+    for (p = 0; p < n; p++) {            /* the same rule as CountWords */
+        c = (unsigned char)t[p];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+            || (c >= '0' && c <= '9') || c >= 0x80 || c == '\'') {
+            if (!in) { w++; in = true; }
+        } else
+            in = false;
+    }
+    gPasted += w;
+}
+
+/* New words since the last count go to Stats for Writers (less any that
+   were pasted); then the count is the new base. */
 static void Credit(void)
 {
-    if (gCountValid && gWords > gLastCount)
-        Stats_NoteWords(gWords - gLastCount);
+    if (gCountValid && gWords > gLastCount + gPasted)
+        Stats_NoteWords(gWords - gLastCount - gPasted);
+    gPasted = 0;
     gLastCount = gWords;
     gCountValid = true;
 }
