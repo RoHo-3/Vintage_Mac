@@ -797,20 +797,25 @@ static void Ding(void)
     OSErr e;
     if (!gDing) {
         gDing = GetResource('snd ', 128);
-        if (!gDing) { gDingNote = 2; gDingErr = ResError(); SysBeep(1); return; }
+        if (!gDing) { gDingNote = 2; gDingErr = ResError(); return; }
         HNoPurge(gDing);
     }
     HLock(gDing);
+    /* Never two sound channels at once: a compact Mac's Sound Manager has
+       one sampled-sound voice, and a second channel on top of an open one
+       crashes it (bus error, build 157). Any fallback closes ours first. */
     if (!gChan && (e = SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL)) != noErr) {
         gChan = NULL;                    /* no channel: play it the plain way, */
         gDingNote = 3; gDingErr = e;     /* as the Sound control panel does */
-        if (SndPlay(NULL, (void *)gDing, false) != noErr) SysBeep(1);
+        SndPlay(NULL, (void *)gDing, false);
         return;
     }
     e = SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
     if (e != noErr) {
         gDingNote = 4; gDingErr = e;
-        if (SndPlay(NULL, (void *)gDing, false) != noErr) SysBeep(1);
+        SndDisposeChannel(gChan, true);  /* ours closed, then the plain way */
+        gChan = NULL;
+        SndPlay(NULL, (void *)gDing, false);
         return;
     }
     gDingNote = 1;
