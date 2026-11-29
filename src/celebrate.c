@@ -971,11 +971,28 @@ void Cel_SetQuiet(Boolean quiet)
     Cel_Flush();                         /* a setting: written now */
 }
 
+/* What a goal says: never the goal's number (it can be anything, and the
+   picture has a fixed square), and not the same words each time. Each
+   line 13 characters at most: they fit inside the ribbon banner. */
+static void GoalWords(void)
+{
+    static const char *k[6][2] = {
+        { "Goal met!",     "Well done."    },
+        { "You did it!",   "Goal reached." },
+        { "Well done!",    "Goal reached." },
+        { "Bravo!",        "Goal met."     },
+        { "Goal reached!", "Nicely done."  },
+        { "Goal: done!",   "Nice work."    } };
+    short i = (short)((unsigned short)Random() % 6);
+    CStr(k[i][0], gLine1);
+    CStr(k[i][1], gLine2);
+}
+
 void Cel_Goal(const unsigned char *detail)
 {
+    (void)detail;                        /* (the footer says the number) */
     if (Cel_Quiet() || gAnim >= 0) return;   /* one show at a time */
-    CStr("Goal met!", gLine1);
-    BlockMove(detail, gLine2, detail[0] + 1);
+    GoalWords();
     Ding(false);
     Start(Deal(kGoal));
 }
@@ -999,7 +1016,6 @@ void Cel_Milestone(const unsigned char *title)
 void Cel_Play(short i)                   /* the Celebration Gallery */
 {
     if (i < 0) { Ding(true); return; }       /* "Bell only": the sound on its own */
-    CStr("Goal met!", gLine1);
-    CStr("500 new words", gLine2);
+    GoalWords();
     Start(i);                            /* silent: picture and sound apart */
 }
