@@ -327,6 +327,7 @@ void Stats_Pause(void)
         Check();                         /* another one waiting? next pause */
     }
     Stats_Flush(false);
+    Cel_Flush();                         /* the celebration decks, likewise */
 }
 
 void Stats_DocumentChanging(void)        /* another document is opening */

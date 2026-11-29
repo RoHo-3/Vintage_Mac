@@ -724,6 +724,9 @@ void Cel_Init(WindowPtr w)
     ClipRect(&gPort.portBits.bounds);
     gPortOK = true;
     SetPort(gWin);
+    PrefsIn();                           /* now, not at the goal */
+    gDing = GetResource('snd ', 128);    /* the bell, in memory (7.7 KB) */
+    if (gDing) HNoPurge(gDing);
 }
 
 Boolean Cel_Active(void) { return gAnim >= 0; }
@@ -804,7 +807,7 @@ static void Place(void)
 static short gDingNote;
 static OSErr gDingErr;
 
-static void Ding(void)
+static void Ding(Boolean mayWait)
 {
     OSErr e;
     if (!gDing) {
@@ -818,16 +821,16 @@ static void Ding(void)
        crashes it (bus error, build 157). Any fallback closes ours first. */
     if (!gChan && (e = SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL)) != noErr) {
         gChan = NULL;                    /* no channel: play it the plain way, */
-        gDingNote = 3; gDingErr = e;     /* as the Sound control panel does */
-        SndPlay(NULL, (void *)gDing, false);
-        return;
+        gDingNote = 3; gDingErr = e;     /* as the Sound control panel does; */
+        if (mayWait) SndPlay(NULL, (void *)gDing, false);   /* (it waits 0.7 s: */
+        return;                          /* never while someone is typing) */
     }
     e = SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
     if (e != noErr) {
         gDingNote = 4; gDingErr = e;
         SndDisposeChannel(gChan, true);  /* ours closed, then the plain way */
         gChan = NULL;
-        SndPlay(NULL, (void *)gDing, false);
+        if (mayWait) SndPlay(NULL, (void *)gDing, false);
         return;
     }
     gDingNote = 1;
@@ -895,8 +898,30 @@ static void CStr(const char *c, unsigned char *p)
 }
 
 /* The next animation for an occasion, dealt from a shuffled deck kept in
-   the preferences: none repeats until every one has played. */
+   the preferences: none repeats until every one has played. The decks
+   and Quiet are read once and kept here; a goal met touches no disk (that
+   was a hitch while typing). Changes are written at a pause (Cel_Flush),
+   merged into the preferences as they are then, like Stats. */
 static Prefs gPrefs;                     /* (not on the stack: it's large) */
+static Boolean gPrefsIn, gPrefsDirty;
+
+static void PrefsIn(void)
+{
+    if (gPrefsIn) return;
+    Prefs_Load(&gPrefs);
+    gPrefsIn = true;
+}
+
+void Cel_Flush(void)
+{
+    static Prefs p;
+    if (!gPrefsDirty) return;
+    Prefs_Load(&p);
+    BlockMove(&gPrefs.celQuiet, &p.celQuiet,
+              (char *)(gPrefs.celDeckM + sizeof gPrefs.celDeckM) - (char *)&gPrefs.celQuiet);
+    Prefs_Save(&p);
+    gPrefsDirty = false;
+}
 
 static short Deal(char flag)
 {
@@ -908,7 +933,7 @@ static short Deal(char flag)
     for (i = 0; i < kAnimN; i++)
         if (kAnims[i].flags & flag) which[n++] = i;
     if (!n) return 0;
-    Prefs_Load(&p);
+    PrefsIn();
     deck = flag == kGoal ? p.celDeck : p.celDeckM;
     pos = flag == kGoal ? &p.celPos : &p.celPosM;
     len = flag == kGoal ? &p.celLen : &p.celLenM;
@@ -924,22 +949,23 @@ static short Deal(char flag)
         *pos = 0;
     }
     i = deck[(*pos)++];
-    Prefs_Save(&p);
+    gPrefsDirty = true;                  /* written at the next pause */
     return i;
 #undef p
 }
 
 Boolean Cel_Quiet(void)
 {
-    Prefs_Load(&gPrefs);
+    PrefsIn();
     return gPrefs.celQuiet != 0;
 }
 
 void Cel_SetQuiet(Boolean quiet)
 {
-    Prefs_Load(&gPrefs);
+    PrefsIn();
     gPrefs.celQuiet = quiet ? 1 : 0;
-    Prefs_Save(&gPrefs);
+    gPrefsDirty = true;
+    Cel_Flush();                         /* a setting: written now */
 }
 
 void Cel_Goal(const unsigned char *detail)
@@ -947,7 +973,7 @@ void Cel_Goal(const unsigned char *detail)
     if (Cel_Quiet() || gAnim >= 0) return;   /* one show at a time */
     CStr("Goal met!", gLine1);
     BlockMove(detail, gLine2, detail[0] + 1);
-    Ding();
+    Ding(false);
     Start(Deal(kGoal));
 }
 
@@ -963,13 +989,13 @@ void Cel_Milestone(const unsigned char *title)
     if (Cel_Quiet() || Cel_JustPlayed()) return;
     BlockMove(title, gLine1, title[0] + 1);
     CStr("Stats for Writers", gLine2);
-    Ding();
+    Ding(false);
     Start(Deal(kMilestone));
 }
 
 void Cel_Play(short i)                   /* the Celebration Gallery */
 {
-    if (i < 0) { Ding(); return; }       /* "Bell only": the sound on its own */
+    if (i < 0) { Ding(true); return; }       /* "Bell only": the sound on its own */
     CStr("Goal met!", gLine1);
     CStr("500 new words", gLine2);
     Start(i);                            /* silent: picture and sound apart */
