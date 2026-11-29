@@ -170,6 +170,15 @@ work in one pass, validated and changed as needed on the spot.
   Write Great" pages on 512x342 (start with Short Story and Essay).
   Fallbacks to note: 68k.news, Wiby. FrogFind is GPL-3.0: link to it,
   never copy it.
+- **Celebration bell memory:** the bell (7.6 KB) stays in memory once it
+  has rung. On a tight machine, let it be purged between celebrations
+  (a short disk read before each ding). Decide with the real numbers.
+- **Memory when viewing History or Help on a long document:** the live
+  text is held aside while a version shows, so a 384 KB document briefly
+  needs room for two copies (plus the version being rebuilt). It fails
+  safely (a beep) when memory is short; check how often on a 4 MB Mac.
+- **Find bar on a long document:** the match count refreshes at a pause;
+  check the pause feels instant on a Plus with a long chapter.
 - **Floppy speed work**, measured on real floppies: font resources at
   launch, smaller heading strikes (H1 18 pt instead of 20 saves ~3 KB
   per style) if needed.

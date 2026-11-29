@@ -209,12 +209,17 @@ static Boolean CurrentWriting(short *vol, long *dir)
     return true;
 }
 
-/* Pending changes now belong to the writing they were made in. */
+/* Pending changes now belong to the writing they were made in. Looked up
+   once per document (a file-system call): a page that isn't in a writing
+   yet isn't asked again on every idle. */
+static Boolean gWAsked;
+
 static void Attribute(void)
 {
     short v;
     long d;
-    if (gWDir) return;
+    if (gWDir || gWAsked) return;
+    gWAsked = true;
     if (CurrentWriting(&v, &d)) { gWVol = v; gWDir = d; }
 }
 
@@ -233,6 +238,7 @@ void Stats_Flush(Boolean force)
         WriteW(gWVol, gWDir, &w);
     }
     gWWords = 0; gWTicks %= 60; gWDay = false; gWDir = 0;
+    gWAsked = false;                     /* the next change asks again */
     if (gDirty) {                        /* merge: others may have saved Prefs */
         Prefs p;
         Prefs_Load(&p);
@@ -320,6 +326,7 @@ void Stats_Pause(void)
 void Stats_DocumentChanging(void)        /* another document is opening */
 {
     Stats_Flush(true);
+    gWAsked = false;
 }
 
 /* ---- for the blade ------------------------------------------------------- */

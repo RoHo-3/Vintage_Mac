@@ -507,7 +507,11 @@ Boolean Bar_Click(Point pt)
 void Bar_Idle(void)
 {
     if (!gMode) return;
-    if (Ed_LastEditTick() != gSeenEdit) { Recount(); RedrawFields(); }
+    if (Ed_LastEditTick() != gSeenEdit   /* recount at a pause, not per key: */
+        && TickCount() - Ed_LastEditTick() >= 30) {   /* a long page on a Plus */
+        Recount();
+        RedrawFields();
+    }
     if (gFocus != kFocusPage && TickCount() - gBlink >= 30) {
         gBlink = TickCount();
         gCaretOn = !gCaretOn;
