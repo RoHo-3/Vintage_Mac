@@ -11,6 +11,7 @@
 #include "commands.h"
 #include "tk.h"
 #include "findbar.h"
+#include "about.h"
 
 #include <Files.h>
 #include <Quickdraw.h>
@@ -36,7 +37,7 @@ static short gY;                         /* top of the panel being drawn: 0, or 
 enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus };
 enum { aNone, aPush, aOpenDoc, aJump, aLibrary, aQuit,
        aFont, aSize, aMarks, aWords, aClock, aNewDoc, aMoveLib, aBackup, aNewFolder,
-       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions };
+       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout };
 
 typedef struct {
     short kind;
@@ -325,6 +326,8 @@ static void BuildRows(void)
         r = AddRow("Settings", aPush, -kSettings); r->arrow = 1;
         r = AddRow("", aNone, 0); r->sep = 1;
         r = AddRow("Library\311", aLibrary, 0); CStr("Cmd-O", r->value);
+        r = AddRow("Help", aHelp, 0); CStr("Cmd-?", r->value);
+        r = AddRow("About\311", aAbout, 0);
         r = AddRow("Quit", aQuit, 0); CStr("Cmd-Q", r->value);
         break;
     case kProject:
@@ -761,6 +764,14 @@ static void Activate(short i)
     case aFind:
         Drawer_Close();
         Bar_OpenFind();
+        break;
+    case aHelp:
+        Drawer_Close();
+        Bar_Help();
+        break;
+    case aAbout:
+        Drawer_Close();
+        About_Open();
         break;
     case aMoveLib:
         Drawer_Close();

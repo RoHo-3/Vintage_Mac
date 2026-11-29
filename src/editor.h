@@ -84,7 +84,7 @@ void    Ed_ReplaceSelection(const unsigned char *s);
 long    Ed_ReplaceAll(const unsigned char *pat, const unsigned char *rep);
 /* A past version shown in place, read only: the live text, cursor,
    scroll and Undo are kept aside and come back with Ed_ViewEnd. */
-Boolean Ed_ViewText(const char *t, long n);
+Boolean Ed_ViewText(const char *t, long n, Boolean diffs);   /* diffs: mark changed paragraphs */
 void    Ed_ViewEnd(void);
 Boolean Ed_Viewing(void);
 long    Ed_ViewDiffs(void);            /* paragraphs that differ from now */

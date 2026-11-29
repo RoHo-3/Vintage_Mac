@@ -19,6 +19,7 @@ void    Bar_Close(void);               /* Esc; a version: back to now */
 Boolean Bar_View(short version);       /* History: view in place (-1 latest) */
 void    Bar_Step(short dir);           /* Cmd-< older (-1), Cmd-> newer (1) */
 void    Bar_OpenCopy(void);            /* the viewed version, as a copy */
+Boolean Bar_Help(void);                /* Help, read only, searchable (Cmd-?) */
 Boolean Bar_Key(EventRecord *ev);      /* true: the bar took it */
 Boolean Bar_Click(Point pt);           /* true: it was in the bar */
 Boolean Bar_Paste(void);               /* Cmd-V into a field */

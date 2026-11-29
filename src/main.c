@@ -31,6 +31,7 @@
 #include "build_number.h"
 #include "links.h"
 #include "findbar.h"
+#include "about.h"
 
 static char gLinkURL[256];
 
@@ -439,6 +440,7 @@ static void DoCommandKey(EventRecord *ev)
             if (code == 0x27) { Ed_BlockFormat('q'); return; }
         }
     }
+    if (c == '?' || (shift && c == '/')) { Bar_Help(); return; }   /* Cmd-? */
     if (c == 'f') { Bar_OpenFind(); return; }                 /* Cmd-F */
     if (c == 'g') { Bar_Next(shift ? -1 : 1); return; }       /* Cmd-G, Cmd-Shift-G */
     if (c == '<' || c == '>' || (shift && (c == ',' || c == '.'))) {
@@ -486,7 +488,8 @@ static void DoMouseDown(EventRecord *ev)
             SetPort(gWindow);
             pt = ev->where;
             GlobalToLocal(&pt);
-            if (Lib_IsOpen()) Lib_Click(pt, ev);
+            if (About_IsOpen()) About_Close();   /* any click closes it */
+            else if (Lib_IsOpen()) Lib_Click(pt, ev);
             else if (Drawer_IsOpen()) Drawer_Click(pt, ev);
             else if (Palette_IsOpen()) Palette_Click(pt);
             else if (Pill_Click(pt)) ;   /* the pill's own button */
@@ -559,6 +562,7 @@ static void HandleEvent(EventRecord *ev)
         break;
     case keyDown:
     case autoKey:
+        if (About_IsOpen()) { About_Close(); break; }   /* any key closes it */
         ObscureCursor();
         Chrome_KeyPressed();
         if (ev->modifiers & cmdKey)
@@ -594,6 +598,7 @@ static void HandleEvent(EventRecord *ev)
                 Bar_Draw();              /* over the strip while open */
                 Pill_Redraw();           /* a card floats over the page again */
                 Palette_Redraw();
+                About_Draw();
             }
             EndUpdate(gWindow);
             if (gTiming) {               /* the first full draw ends the launch */
@@ -689,6 +694,7 @@ int main(void)
     Pill_Init(gWindow);
     Palette_Init(gWindow);
     Bar_Init(gWindow);
+    About_Init(gWindow);
     gT[tInit] = TickCount();
     Ed_Hold(true);               /* no drawing while it opens: the first
                                     update draws the page once */
@@ -731,6 +737,8 @@ int main(void)
             Drawer_Idle();               /* nothing may draw under a card */
         else if (Palette_IsOpen())
             ;
+        else if (About_IsOpen())
+            ;                            /* nothing may draw under the card */
         else {
             Ed_Idle();
             Chrome_Idle();

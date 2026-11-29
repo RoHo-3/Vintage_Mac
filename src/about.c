@@ -1,0 +1,222 @@
+/*
+ * About and Help.
+ *
+ * About (Cmd-K > About Mac MD Write..., or the drawer): a card over the
+ * page with what the app is for and a QR code a phone can scan to reach
+ * the project's Issues page, where problems and ideas are collected. Any
+ * key or click closes it.
+ *
+ * Help (Cmd-?, Cmd-K > Help..., or the drawer): a read-only page shown in
+ * place, like a past version (findbar.c), so it scrolls and can be
+ * searched. It explains the Library, the writing screen and the drawer,
+ * then lists every Cmd-K command with its shortcut and a line on what it
+ * does. That list is made from the command table itself (commands.c, the
+ * "help" field), so a new command appears in Help the day it's added.
+ */
+#include "about.h"
+#include "commands.h"
+#include "editor.h"
+#include "chrome.h"
+#include "build_number.h"
+#include <Quickdraw.h>
+#include <Fonts.h>
+#include <Memory.h>
+#include <TextUtils.h>
+#include <ToolUtils.h>
+#include <string.h>
+
+#include "qr.inc"
+
+#define STR2(x) #x
+#define STR(x) STR2(x)
+
+static WindowPtr gWin;
+static Boolean   gOpen;
+static Rect      gCard;
+
+/* The placeholder text (Robert's draft, to be edited before release). */
+static const char kAbout[] =
+    "Playing to the strengths of vintage Macintosh computers MacMDWrite is "
+    "built for creative people who want a distraction free writing "
+    "experience but also live in the modern world. To report issues or give "
+    "ideas please scan the QR code to your right.";
+
+void About_Init(WindowPtr w) { gWin = w; }
+Boolean About_IsOpen(void) { return gOpen; }
+
+/* The QR code at (x, y), scale pixels a module, with its white border. */
+void QR_Draw(short x, short y, short scale)
+{
+    Rect r;
+    short i, j;
+    SetRect(&r, x, y, x + (kQRSize + 8) * scale, y + (kQRSize + 8) * scale);
+    EraseRect(&r);
+    for (i = 0; i < kQRSize; i++)
+        for (j = 0; j < kQRSize; j++)
+            if (kQR[i * kQRRow + j / 8] & (0x80 >> (j % 8))) {
+                short px = x + (j + 4) * scale, py = y + (i + 4) * scale;
+                SetRect(&r, px, py, px + scale, py + scale);
+                PaintRect(&r);
+            }
+}
+
+short QR_Width(short scale) { return (kQRSize + 8) * scale; }
+
+/* Draw text in a column, wrapped at spaces; returns the next baseline. */
+static short Wrap(const char *t, short x, short y, short width, short lineH)
+{
+    short n = (short)strlen(t), start = 0;
+    while (start < n) {
+        short end = start, lastSpace = -1, w = 0;
+        while (end < n) {
+            w += CharWidth(t[end]);
+            if (w > width) break;
+            if (t[end] == ' ') lastSpace = end;
+            end++;
+        }
+        if (end < n && lastSpace > start) end = lastSpace;
+        MoveTo(x, y);
+        DrawText(t, start, end - start);
+        y += lineH;
+        start = end;
+        while (start < n && t[start] == ' ') start++;
+    }
+    return y;
+}
+
+void About_Draw(void)
+{
+    Rect sh;
+    unsigned char line[64];
+    short y, qx;
+    if (!gOpen) return;
+    SetPort(gWin);
+    SetRect(&gCard, 56, 70, 456, 70 + 160);
+    sh = gCard;
+    OffsetRect(&sh, 3, 3);
+    PaintRect(&sh);                      /* shadow */
+    EraseRect(&gCard);
+    FrameRect(&gCard);
+    TextFont(3); TextSize(12); TextFace(bold);
+    MoveTo(gCard.left + 14, gCard.top + 22);
+    DrawString((const unsigned char *)"\pMac MD Write");
+    TextSize(9); TextFace(0);
+    {
+        const char *v = "0.06 alpha, build " STR(BUILD_NUMBER);
+        short k;
+        line[0] = 0;
+        for (k = 0; v[k] && k < 60; k++) line[++line[0]] = (unsigned char)v[k];
+    }
+    MoveTo(gCard.left + 14, gCard.top + 35);
+    DrawString(line);
+    qx = gCard.right - 12 - QR_Width(3);
+    TextSize(10);
+    y = Wrap(kAbout, gCard.left + 14, gCard.top + 56, qx - gCard.left - 26, 13);
+    (void)y;
+    QR_Draw(qx, gCard.top + 14, 3);
+    TextSize(9);
+    MoveTo(gCard.left + 14, gCard.bottom - 10);
+    DrawString((const unsigned char *)"\pAny key or click closes this");
+    TextFace(0);
+}
+
+void About_Open(void)
+{
+    if (!gWin) return;
+    Ed_HideCaret();
+    gOpen = true;
+    About_Draw();
+}
+
+void About_Close(void)
+{
+    if (!gOpen) return;
+    gOpen = false;
+    SetPort(gWin);
+    InvalRect(&gWin->portRect);          /* the page comes back by update */
+}
+
+/* ---- Help: Markdown, made fresh each time it opens ----------------------- */
+
+typedef struct { Ptr p; long n, cap; } Buf;
+
+static void Put(Buf *b, const char *s)
+{
+    long k = (long)strlen(s);
+    if (b->n + k > b->cap) return;       /* (sized generously below) */
+    BlockMove(s, b->p + b->n, k);
+    b->n += k;
+}
+
+static const char *const kGuide[] = {
+    "# Help\r",
+    "Mac MD Write has three places: the Library, the writing screen, and the "
+    "writing screen's drawer. Every command is also in Cmd-K: press it and "
+    "type a word for what you want. Esc leaves Help.\r",
+    "## The Library (Cmd-O)\r",
+    "- **Recent**, at the top: the documents you opened last. A document from "
+    "a writing shows the writing's name under its own.\r",
+    "- **My Writings**: each writing is a piece of work, one document or "
+    "many (a book's chapters and notes). Newest first. Open one to see "
+    "inside; the path at the top goes back up (or Cmd-Up).\r",
+    "- **Templates**, at the bottom: Article, Book, Essay, Journal, Script and "
+    "Short Story, each with a link to a guide on writing one well.\r",
+    "- **New**: a new writing here, or a new document inside the one you're in.\r",
+    "## The writing screen\r",
+    "- Just type. Markdown marks (# for headings, ** for bold) hide when the "
+    "cursor leaves a paragraph; Cmd-M shows them everywhere.\r",
+    "- Move the pointer to the top for the strip: the drawer button on the "
+    "left, the document's name in the middle.\r",
+    "- Pause and the footer appears: word count, session clock, and the save "
+    "dot. A Focus goal sits in the middle.\r",
+    "- Select text and a small pill offers formatting.\r",
+    "- It saves on its own, and History keeps the versions.\r",
+    "- A link to another document opens with a Cmd-click.\r",
+    "## The drawer (Cmd-\\ , or the button at the top left)\r",
+    "- Your writing's documents and folders, the open one in bold; a dot marks "
+    "a document that still has a TK to fill in.\r",
+    "- **Sections**, the headings; **Focus**, goals in minutes or words; "
+    "**Find**; **History**, past versions to read in place; **Settings**.\r",
+    "- **Library**, **Help**, **About** and **Quit** at the bottom.\r",
+    "## Every command (Cmd-K)\r",
+    0
+};
+
+Boolean Help_Build(Ptr *text, long *len)
+{
+    Buf b;
+    short n, i, g;
+    const Command *t = Cmd_Table(&n);
+    static const char *const kGroups[] = { "Navigate", "Write", "Document", "View", "App", 0 };
+    b.cap = 16000;
+    b.p = NewPtr(b.cap);
+    b.n = 0;
+    if (!b.p) return false;
+    for (i = 0; kGuide[i]; i++) Put(&b, kGuide[i]);
+    for (g = 0; kGroups[g]; g++) {
+        Put(&b, "### ");
+        Put(&b, kGroups[g]);
+        Put(&b, "\r");
+        for (i = 0; i < n; i++) {
+            if (strcmp(t[i].group, kGroups[g]) != 0) continue;
+            Put(&b, "- **");
+            Put(&b, t[i].name);
+            Put(&b, "**");
+            if (t[i].shortcut[0]) {      /* in backticks: Cmd-\ stays as typed */
+                Put(&b, " `");
+                Put(&b, t[i].shortcut);
+                Put(&b, "`");
+            }
+            Put(&b, ": ");
+            Put(&b, t[i].help);
+            Put(&b, "\r");
+        }
+    }
+    Put(&b, "## Telling us what you think\r");
+    Put(&b, "Problems and ideas are collected on the project's Issues page: "
+            "scan the QR code above with a phone, or type "
+            "github.com/RoHo-3/Vintage_Mac/issues on a modern computer.\r");
+    *text = b.p;
+    *len = b.n;
+    return true;
+}

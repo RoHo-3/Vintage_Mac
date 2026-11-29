@@ -25,6 +25,7 @@ set(SOURCES
     src/links.c
     src/tk.c
     src/findbar.c
+    src/about.c
     src/textbuf.c
     src/MacMDWrite.r
     src/icons.r

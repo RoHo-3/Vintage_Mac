@@ -110,6 +110,9 @@ and the typewriter app icon.
 - **History, step-through in place:** built (committed, build held):
   inverted strip, Find row, double dotted frame, changed-paragraph bar;
   Cmd-< / Cmd->; select and copy back. DESIGN.md.
+- **About and Help:** built (committed, build held): About card with the
+  QR code to the Issues page; Help generated from the command table,
+  searchable, Cmd-?. DESIGN.md.
 - **Focus, stages B and C:** progress line and centred goal counter;
   the celebration (comps C1-C3, Robert to pick).
 - **Stats for Writers** (DCR): a drawer blade of totals (words typed, time
@@ -178,7 +181,10 @@ Today:
 - **Tables:** post-v1 unless decided otherwise (hard on a 512-pixel,
   1-bit screen).
 - Template guides (P2), from Polish below.
-- **How to give feedback (Robert provides the "how to").** The Stats for
+- **How to give feedback (Robert provides the "how to").** Decided: the
+  repository's Issues page, reached by the QR code (built in About and
+  Help for 0.06). Left for 0.09: the final About text and anything else
+  Robert wants to say about giving feedback. The Stats for
   Writers thank-you asks for feedback, but a vintage Mac can't open a web
   page or a mailto: link. Options to choose from: show a short address to
   type on a modern machine (an email address, or a short URL such as the

@@ -19,6 +19,7 @@
 #include "journal.h"
 #include "document.h"
 #include "chrome.h"
+#include "about.h"
 #include <Quickdraw.h>
 #include <Fonts.h>
 #include <Events.h>
@@ -29,6 +30,8 @@
 
 #define kRowH   22
 #define kBarH   (2 * kRowH)              /* both rows, always */
+#define kHelpPanel 90                    /* Help: the header with the QR code */
+#define kHelpH  (20 + kHelpPanel + kRowH)
 #define kLabelW 52
 #define kFieldX 60
 #define kFieldW 170
@@ -36,7 +39,7 @@
 enum { kFocusPage, kFocusFind, kFocusRepl };
 
 static WindowPtr gWin;
-static char   gMode;                     /* 0 closed, 'f' find, 'h' a version */
+static char   gMode;                     /* 0 closed, 'f' find, 'h' a version, 'H' Help */
 static Str63  gFind, gRepl;
 static short  gFocus;
 static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
@@ -70,8 +73,9 @@ static void Cat(unsigned char *p, const unsigned char *q)
 }
 
 Boolean Bar_IsOpen(void) { return gMode != 0; }
-Boolean Bar_IsViewing(void) { return gMode == 'h'; }
-short   Bar_Height(void) { return gMode ? kBarH : 0; }
+Boolean Bar_IsViewing(void) { return gMode == 'h' || gMode == 'H'; }   /* read only */
+short   Bar_Height(void) { return gMode == 'H' ? kHelpH : gMode ? kBarH : 0; }
+static short FindTop(void) { return gMode == 'H' ? 20 + kHelpPanel : gMode == 'h' ? kRowH : 0; }
 
 /* ---- drawing ------------------------------------------------------------ */
 
@@ -165,9 +169,33 @@ void Bar_Draw(void)
     unsigned char lab[100];
     if (!gMode || !gWin) return;
     SetPort(gWin);
-    SetRect(&r, 0, 0, gWin->portRect.right, kBarH);
+    SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
     EraseRect(&r);
-    if (gMode == 'h') {                  /* not the live text: black strip */
+    if (gMode == 'H') {                  /* Help: black strip, then the header */
+        short qx = gWin->portRect.right - 12 - QR_Width(2);
+        SetRect(&r, 0, 0, gWin->portRect.right, 18);
+        PaintRect(&r);
+        TextMode(srcBic);
+        UIFont(10, bold);
+        CStr("Help", t); MoveTo(10, 13); DrawString(t);
+        UIFont(9, 0);
+        CStr("Esc returns to your writing", t);
+        MoveTo(gWin->portRect.right - 8 - StringWidth(t), 13); DrawString(t);
+        TextMode(srcOr);
+        UIFont(12, bold);
+        CStr("Mac MD Write", t); MoveTo(14, 42); DrawString(t);
+        UIFont(10, 0);
+        CStr("The Library, the writing screen and its drawer, then", t);
+        MoveTo(14, 60); DrawString(t);
+        CStr("every command in Cmd-K. Problems or ideas? Scan the", t);
+        MoveTo(14, 74); DrawString(t);
+        CStr("code with a phone: it opens the project's Issues page.", t);
+        MoveTo(14, 88); DrawString(t);
+        QR_Draw(qx, 22, 2);
+        MoveTo(0, 20 + kHelpPanel - 1);
+        LineTo(gWin->portRect.right, 20 + kHelpPanel - 1);
+        DrawFindRow(FindTop());
+    } else if (gMode == 'h') {           /* not the live text: black strip */
         SetRect(&r, 0, 0, gWin->portRect.right, kRowH - 2);
         PaintRect(&r);
         TextMode(srcBic);                /* white on black */
@@ -194,15 +222,15 @@ void Bar_Draw(void)
         DrawButton(&gReplB, "Replace");
         DrawButton(&gAllB, "Replace All");
     }
-    MoveTo(0, kBarH - 1);
-    LineTo(gWin->portRect.right, kBarH - 1);
+    MoveTo(0, Bar_Height() - 1);
+    LineTo(gWin->portRect.right, Bar_Height() - 1);
 }
 
 static void RedrawFields(void)
 {
     if (!gMode) return;
     SetPort(gWin);
-    DrawFindRow(gMode == 'h' ? kRowH : 0);
+    DrawFindRow(FindTop());
     if (gMode == 'f') DrawField(&gReplR, gRepl, gFocus == kFocusRepl);
 }
 
@@ -251,13 +279,12 @@ void Bar_Init(WindowPtr w) { gWin = w; }
 
 static void Open(char mode)
 {
-    Boolean was = gMode != 0;
     gMode = mode;
     gFocus = kFocusFind;
     gCaretOn = true;
     gBlink = TickCount();
-    if (!was) Ed_SetTopInset(kBarH - 20);   /* below the bar (the strip's
-                                               20 px are already allowed) */
+    Ed_SetTopInset(Bar_Height() - 20);   /* below the bar (the strip's 20 px
+                                            are already allowed) */
     Ed_SetHighlight(gFind);
     Recount();
     Bar_Draw();
@@ -265,14 +292,14 @@ static void Open(char mode)
 
 void Bar_OpenFind(void)
 {
-    if (gMode == 'h') { gFocus = kFocusFind; RedrawFields(); return; }
+    if (gMode == 'h' || gMode == 'H') { gFocus = kFocusFind; RedrawFields(); return; }
     Open('f');
 }
 
 void Bar_Close(void)
 {
     if (!gMode) return;
-    if (gMode == 'h') Ed_ViewEnd();      /* back to the live text */
+    if (gMode == 'h' || gMode == 'H') Ed_ViewEnd();   /* back to the live text */
     gMode = 0;
     Ed_SetHighlight(NULL);
     Ed_SetTopInset(0);                   /* redraws the page */
@@ -287,7 +314,7 @@ static Boolean ShowVersion(short i)
     long len;
     if (i < 0 || i >= gVersN) { SysBeep(1); return false; }
     if (!JR_BuildVersion(gVers[i].end, &t, &len)) { SysBeep(1); return false; }
-    if (!Ed_ViewText(t, len)) { DisposePtr(t); SysBeep(1); return false; }
+    if (!Ed_ViewText(t, len, true)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
     gVersAt = i;
     Ed_SetHighlight(gFind);
@@ -306,6 +333,24 @@ Boolean Bar_View(short i)
     if (!ShowVersion(i)) return false;
     Open('h');
     gFocus = kFocusPage;                 /* reading first; Cmd-F to search */
+    Bar_Draw();
+    return true;
+}
+
+/* Help: a read-only page made from the command table (about.c). */
+Boolean Bar_Help(void)
+{
+    Ptr t;
+    long len;
+    if (gMode == 'H') return true;
+    if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
+    if (!Help_Build(&t, &len)) { SysBeep(1); return false; }
+    if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
+    DisposePtr(t);
+    Open('H');
+    gFind[0] = 0;
+    Ed_SetHighlight(gFind);
+    gFocus = kFocusPage;
     Bar_Draw();
     return true;
 }
@@ -351,7 +396,7 @@ Boolean Bar_Key(EventRecord *ev)
     if (!gMode) return false;
     if (ch == 0x1B) { Bar_Close(); return true; }          /* Esc */
     if (gFocus == kFocusPage) {
-        if (gMode == 'h') {
+        if (gMode == 'h' || gMode == 'H') {
             if (ch >= 0x1C && ch <= 0x1F) return false;    /* arrows move, select */
             Bar_Close();                 /* a key that would edit: back to now */
             return true;
@@ -422,7 +467,7 @@ void Bar_Replace(Boolean all)
 Boolean Bar_Click(Point pt)
 {
     if (!gMode) return false;
-    if (pt.v >= kBarH) {
+    if (pt.v >= Bar_Height()) {
         if (gFocus != kFocusPage) { gFocus = kFocusPage; RedrawFields(); }
         return false;
     }

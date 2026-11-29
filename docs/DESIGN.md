@@ -199,6 +199,26 @@ nothing covers the writing. Opened by **Cmd-F**, Cmd-K › Find…, or
 - Later, if asked for: Match case, Whole word, and Find in All Documents
   (a drawer list of matches across a writing; sketch C, 0.06 sheet).
 
+### About and Help
+
+Built for 0.06.
+- **About Mac MD Write…** (Cmd-K, or About… at the bottom of the drawer):
+  a card over the page with the app's purpose (placeholder text from
+  Robert), the version and build, and a **QR code** for the project's
+  Issues page (https://github.com/RoHo-3/Vintage_Mac/issues), where
+  problems and ideas are collected. A phone reads it off the 1-bit screen;
+  no network on the Mac. The code is made once with OpenCV's encoder
+  (level M, 33 x 33 modules), checked to decode, and kept as a table in
+  `src/qr.inc`; the Mac only draws it. Any key or click closes the card.
+- **Help** (**Cmd-?**, Cmd-K, or Help at the bottom of the drawer): a
+  read-only page shown in place, like a past version: black strip "Help"
+  with "Esc returns to your writing", a header with the QR code, and a
+  Find row (Help is searchable). The page explains the three surfaces
+  (Library, writing screen, drawer), then lists **every Cmd-K command**
+  with its shortcut and one line on what it does. That list is generated
+  from the command table (`commands.c`, each entry's `help` text), so a
+  new command is in Help as soon as it's in Cmd-K.
+
 ### Going back
 
 Any jump pushes the place you left onto a **back stack**: following a link,

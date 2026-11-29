@@ -22,6 +22,7 @@ enum {
     cFocusMinutes, cFocusWords, cFocusClear, cHistory,
     cFootnote, cJumpFootnote, cFollowLink, cCuts,
     cFind, cFindAgain, cFindPrev, cReplaceAll, cVerOlder, cVerNewer, cVerNow, cVerCopy,
+    cHelp, cAbout,
     cTplArticle, cTplBook, cTplEssay, cTplJournal, cTplScript, cTplStory
 };
 
@@ -31,6 +32,7 @@ typedef struct {
     const char *name;
     const char *keys;       /* extra search words */
     const char *shortcut;   /* shown at the right, or "" */
+    const char *help;       /* one line for Help: what it does */
 } Command;
 
 const Command *Cmd_Table(short *count);

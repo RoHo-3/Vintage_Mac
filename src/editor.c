@@ -2108,13 +2108,15 @@ static void HashLive(void)
     qsort(gLiveHash, gLiveHashN, sizeof(unsigned long), CmpHash);
 }
 
+static Boolean gWantDiffs;
+
 static void FindDiffs(void)              /* the viewed text, paragraph by paragraph */
 {
     long len = TB_Len(), i, s = 0, n = 1, cap;
     char buf[512];
     if (gDiffPS) { DisposePtr((Ptr)gDiffPS); gDiffPS = 0; }
     gDiffN = 0;
-    if (!gLiveHash) return;
+    if (!gLiveHash || !gWantDiffs) return;
     for (i = 0; i < len; i++) if (TB_Char(i) == '\r') n++;
     cap = n;
     gDiffPS = (long *)NewPtr(cap * sizeof(long));
@@ -2151,9 +2153,11 @@ static void ShowText(const char *t, long n, long top)
 
 Boolean Ed_Viewing(void) { return gViewing; }
 
-/* Show version text t (copied in) read only; the live text is kept. */
-Boolean Ed_ViewText(const char *t, long n)
+/* Show text t (copied in) read only; the live text is kept. diffs: mark
+   paragraphs not in the live text (a version: yes; Help: no). */
+Boolean Ed_ViewText(const char *t, long n, Boolean diffs)
 {
+    gWantDiffs = diffs;
     if (!gViewing) {
         gLiveLen = TB_Len();
         gLive = NewPtr(gLiveLen > 0 ? gLiveLen : 1);
