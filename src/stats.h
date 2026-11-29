@@ -9,6 +9,7 @@
 void    Stats_NoteWords(long added);       /* new words since the last count */
 void    Stats_Tick(unsigned long lastKey); /* every idle: time while writing */
 void    Stats_DocMade(void);
+void    Stats_Hold(Boolean held);         /* the app's own documents don't count */
 void    Stats_GoalMet(void);
 void    Stats_CutKept(void);
 void    Stats_FootnoteAdded(void);

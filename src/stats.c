@@ -264,9 +264,11 @@ static void Day(void)
     }
 }
 
+static Boolean gHeld;
+
 void Stats_NoteWords(long added)
 {
-    if (added <= 0 || Ed_Viewing()) return;
+    if (added <= 0 || Ed_Viewing() || gHeld) return;
     Load();
     Attribute();
     Day();
@@ -302,7 +304,11 @@ void Stats_Tick(unsigned long lastKey)   /* every idle: time while writing */
     gTickFrom = now;
 }
 
-void Stats_DocMade(void)   { Load(); gP.stDocs++;  gDirty = true; Check(); }
+/* Documents the app makes itself (the Product Guide on first launch)
+   aren't the writer's: counting stops while they're made. */
+void Stats_Hold(Boolean held) { gHeld = held; }
+
+void Stats_DocMade(void)   { if (gHeld) return; Load(); gP.stDocs++;  gDirty = true; Check(); }
 void Stats_GoalMet(void)   { Load(); gP.stGoals++; gDirty = true; Check(); }
 void Stats_CutKept(void)   { Load(); gP.stCuts++;  gDirty = true; Check(); }
 void Stats_FootnoteAdded(void) { Load(); gP.stFootnotes++; gDirty = true; Check(); }

@@ -717,7 +717,9 @@ int main(void)
         for (i = 0; i < n1; i++) buf[i] = kWelcome[i];
         for (i = 0; i < n2; i++) buf[n1 + i] = f[i];
         Ed_SetText(buf, n1 + n2);
+        Stats_Hold(true);                /* the app's document, not the writer's */
         Doc_SaveNewWriting(PSTR("\pProduct Guide.md"));
+        Stats_Hold(false);
     }
     Ed_Hold(false);
     SetPort(gWindow);
