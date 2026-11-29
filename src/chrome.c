@@ -230,6 +230,17 @@ static long GoalDone(void)
 static void GoalText(unsigned char *s, Boolean met)
 {
     s[0] = 0;
+    if (!met && gGoalKind == 'm') {      /* minutes count down: "0:42 left" */
+        long left = gGoalTarget * 60L;
+        if (gGoalStart) left -= (long)((TickCount() - gGoalStart) / 60);
+        if (left < 0) left = 0;
+        AppendNum(s, left / 60, false);
+        AppendStr(s, ":");
+        if (left % 60 < 10) AppendStr(s, "0");
+        AppendNum(s, left % 60, false);
+        AppendStr(s, gGoalStart ? " left" : " left, from your first word");
+        return;
+    }
     if (met) AppendStr(s, "Goal met: ");
     else { AppendNum(s, GoalDone(), true); AppendStr(s, " of "); }
     AppendNum(s, gGoalTarget, true);
@@ -445,6 +456,8 @@ void Chrome_KeyPressed(void)
     gStripUntil = 0;
     SetStrip(false);
     if (!gShown) return;
+    if (gRollStart && TickCount() - gRollStart < kRollTicks + kCongratsTicks)
+        return;                          /* the goal's moment: the footer stays */
     gShown = false;
     SetPort(gWin);
     SetRect(&r, 0, gWin->portRect.bottom - kFooterH - 3,
@@ -509,6 +522,15 @@ void Chrome_Idle(void)
         ShowFooter();                    /* the writer paused */
     Stats_Tick(gLastKey);
     if (TickCount() - gLastKey >= kPauseTicks) Stats_Pause();
+    if (gGoalKind && !gRollStart && gGoalStart) {   /* met: now, not at a pause */
+        Boolean met = gGoalKind == 'm'
+            ? TickCount() - gGoalStart >= (unsigned long)gGoalTarget * 3600UL
+            : GoalDone() >= gGoalTarget;
+        if (met) {
+            if (gShown) DrawStatus();    /* (DrawStatus celebrates) */
+            else ShowFooter();           /* the footer comes up for it */
+        }
+    }
     if (gShown && (Elapsed() != gShownSeconds
                    || (gRollStart && TickCount() - gRollStart <= kRollTicks + kCongratsTicks + 2))) {
         static unsigned long lastRoll;

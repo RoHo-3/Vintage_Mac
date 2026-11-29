@@ -41,7 +41,7 @@
 
 #define kSq     96
 #define kRowB   12                       /* bytes per row of the square */
-#define kHold   60                       /* the last frame stays a second */
+#define kHold   180                      /* the last frame stays 3 seconds */
 
 enum { kGoal = 1, kMilestone = 2 };
 
@@ -69,15 +69,13 @@ static void Words(short y)
     short w;
     Rect r;
     TextFont(3); TextSize(9);
-    TextFace(bold);
+    TextFace(0);                         /* small and plain: the picture leads */
     w = StringWidth(gLine1);
     SetRect(&r, (kSq - w) / 2 - 3, y - 9, (kSq + w) / 2 + 3, y + 14);
     if (gLine2[0]) {
         short w2;
-        TextFace(0);
         w2 = StringWidth(gLine2);
         if (w2 > w) SetRect(&r, (kSq - w2) / 2 - 3, y - 9, (kSq + w2) / 2 + 3, y + 14);
-        TextFace(bold);
     }
     EraseRect(&r);                       /* words stay readable over sparks */
     MoveTo((kSq - w) / 2, y);
@@ -253,21 +251,36 @@ static void A_Plane(short f)
     if (f >= 14) Words(12);
 }
 
-/* A lighthouse in the dark sweeps its beam three times; the words show. */
+/* A lighthouse on its rock: a striped tower, a lamp room under a little
+   roof, and a beam that sweeps out over the sea, then the words. */
 static void A_Lighthouse(short f)
 {
     Rect r;
-    short a = (f % 8), tip = 26;
-    PaintRect(&qd.thePort->portRect);    /* night */
-    Poly4(12, 88, 20, 88, 19, tip + 8, 13, tip + 8, false);
-    PenMode(patBic);                     /* white on black */
-    Poly4(12, 88, 20, 88, 19, tip + 8, 13, tip + 8, true);
-    SetRect(&r, 12, tip, 21, tip + 8); PaintRect(&r);
-    /* the beam: a white wedge sweeping left to right */
-    if (f < 18) Poly4(16, tip + 4, 30 + a * 8, 4, 50 + a * 8, 4, 16, tip + 4, true);
-    PenNormal();
-    SetRect(&r, 13, tip + 1, 20, tip + 7); PaintRect(&r);   /* the lamp room */
-    if (f >= 16) Words(52);
+    short k, base = 84, top = 34;
+    /* the sea and the rock */
+    for (k = 0; k < 96; k += 6) { MoveTo(k, 88); LineTo(k + 3, 86); LineTo(k + 6, 88); }
+    Poly4(6, 88, 12, 80, 34, 80, 40, 88, false);
+    /* the tower, tapering, with two dark bands */
+    Poly4(14, base - 4, 36, base - 4, 31, top + 12, 19, top + 12, false);
+    Poly4(17, 66, 33, 66, 32, 58, 18, 58, true);
+    Poly4(19, 48, 31, 48, 30, 42, 20, 42, true);
+    /* the gallery, the lamp room and the roof */
+    SetRect(&r, 16, top + 9, 34, top + 12); PaintRect(&r);
+    SetRect(&r, 19, top, 31, top + 9); FrameRect(&r);
+    SetRect(&r, 22, top + 2, 28, top + 7);
+    if (f & 1) PaintRect(&r); else FrameRect(&r);       /* the lamp blinks */
+    Poly4(17, top, 25, top - 7, 33, top, 17, top, true);
+    MoveTo(25, top - 7); LineTo(25, top - 10);
+    /* the beam: a wedge sweeping out over the sea, twice */
+    if (f < 16) {
+        short a = f % 8, y1 = 6 + a * 7;
+        PenPat(&qd.gray);
+        Poly4(28, top + 4, 94, y1, 94, y1 + 16, 28, top + 5, true);
+        PenNormal();
+        MoveTo(28, top + 4); LineTo(94, y1);
+        MoveTo(28, top + 5); LineTo(94, y1 + 16);
+    }
+    if (f >= 14) Words(18);
 }
 
 /* Loose pages stack, a cover closes over them, a little thump. */
@@ -455,7 +468,7 @@ static const Anim kAnims[] = {
     { "Pages become a book",         20, 7, kGoal,              A_Book },
     { "Quill flourish",              20, 7, kGoal,              A_Quill },
     { "Ink stars",                   20, 7, kGoal,              A_Ink },
-    { "Constellation",               20, 7, kGoal | kMilestone, A_Stars },
+    { "Constellation",               20, 5, kGoal | kMilestone, A_Stars },   /* (25% quicker) */
     { "Crumpled-paper shot",         20, 7, kGoal,              A_Shot },
     { "Rocket",                      22, 7, kGoal | kMilestone, A_Rocket },
     { "Paper crane",                 20, 7, kGoal,              A_Crane },
@@ -522,18 +535,18 @@ void Cel_Stop(void)
     InvalRect(&r);                       /* the page underneath comes back */
 }
 
-/* Bottom right, or top right if the line being typed is low on the page. */
+/* Bottom right, above the footer; at the top right only if the bottom
+   would cover the line being typed. */
 static void Place(void)
 {
     Rect first, last;
     short top = Bar_Height() > 20 ? Bar_Height() + 6 : 26;
     short right = gWin->portRect.right - 10;
+    SetRect(&gAt, right - kSq, gWin->portRect.bottom - 18 - kSq,
+            right, gWin->portRect.bottom - 18);
     Ed_SelectionBounds(&first, &last);
-    if (last.top > (gWin->portRect.bottom) / 2)
+    if (last.bottom > gAt.top && last.top < gAt.bottom && last.right > gAt.left - 4)
         SetRect(&gAt, right - kSq, top, right, top + kSq);
-    else
-        SetRect(&gAt, right - kSq, gWin->portRect.bottom - 18 - kSq,
-                right, gWin->portRect.bottom - 18);
 }
 
 static void Ding(void)

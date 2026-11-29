@@ -394,15 +394,16 @@ sitting, in minutes or in new words (built in 104-106).
   launches). Stop This Goal
   ends one early. The drawer row shows the goal set ("25 min").
 - **In progress (0.06):** the goal sits **centred** in the footer, apart
-  from the count and clock at the left: "312 of 500 new words", "12 of 25
-  min". A **dotted line** just above the footer fills solid as it goes
+  from the count and clock at the left: "312 of 500 new words"; a minutes
+  goal **counts down** in minutes and seconds, "0:42 left" (build 150). A **dotted line** just above the footer fills solid as it goes
   (minutes fill smoothly, words by the word). Shown with the footer, at a
   pause. New words are what this sitting added, across documents opened
   since the goal was set.
 - A goal starts with the first typed character after it is set, like the
   session clock (build 122): setting it and settling in costs nothing.
-- **Met (0.06),** at the next pause, never mid-sentence: a small bell
-  rings, the centred goal **rolls up** (a pixel at a time) to
+- **Met (0.06), the moment it's met** (build 150; first built "at the next
+  pause", which felt late): the footer comes up and stays through the roll
+  even while typing, a small bell rings, the centred goal **rolls up** (a pixel at a time) to
   "Congratulations, you met your goal", then reads "Goal met: 500 new
   words" until writing resumes, and the goal clears. A **celebration**
   plays in a 96-pixel square (below).
@@ -412,10 +413,10 @@ sitting, in minutes or in new words (built in 104-106).
 ### Celebrations
 
 Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
-- A **96 x 96 square** with a 3-px shadow, bottom right above the footer,
-  or top right when the line being typed is in the lower half: never on
-  the writer's line. About 2-3 s, the last frame held a second, then the
-  page underneath comes back. Typing is never blocked: each frame is drawn
+- A **96 x 96 square** with a 3-px shadow, bottom right above the footer;
+  top right only if the bottom would cover the line being typed. About 2-3
+  s, the last frame held 3 s, then the page underneath comes back. Words
+  in plain Geneva 9: the picture leads. Typing is never blocked: each frame is drawn
   between keystrokes from the idle loop, off-screen, and copied in one
   step; the bell plays on its own sound channel (an original 0.7 s bell,
   `snd ` 128).
