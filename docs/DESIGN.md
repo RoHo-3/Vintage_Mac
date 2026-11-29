@@ -179,19 +179,25 @@ rows, shortcuts and the palette all read from it, so they cannot drift.
 
 ### Find & Replace
 
-A drawer blade (`Find ›`, Cmd-F), not a pill item: the pill only exists
-with a selection, so it could not be the one mouse path to searching. If
-text is selected when Find opens, the field is prefilled with it.
+Built for 0.06 (sketch: `docs/sketches/Find and History (0.06).png`). A bar
+across the top of the page, not a drawer blade: the page stays in view and
+nothing covers the writing. Opened by **Cmd-F**, Cmd-K › Find…, or
+**Find…** in the drawer (between Focus and History).
 
-- Fields: **Find**, **Replace**. Options: Match case · Whole word. Scope:
-  **This document / Project** (project-wide replace is safe — every
-  document's History can undo it).
-- **Results list** grouped by document, each with a short snippet; the
-  current match is reversed. Clicking a result highlights it in the text
-  and scrolls it into view (opening another document pushes the back stack).
-- **Replace** (current match) · **Replace All**. Cmd-G next match.
-- The writing is **not dimmed** while Find is open so matches stay visible;
-  snippets carry the context for matches hidden behind the blade.
+- **One bar, both rows always:** `Find [....] 2 of 3 ◀ ▶  Esc closes` and
+  `Replace [....] (Replace) (Replace All)`. Choosing Replace moves nothing
+  (less motion). The page moves down by the bar's height while it's open
+  and back when it closes.
+- Matches are **boxed**; the current one is the selection. "2 of 3", or
+  "Not found". Case-blind (A–Z); plain text, no options yet.
+- Keys: Return or **Cmd-G** next, Shift-Return or **Cmd-Shift-G** previous
+  (wrapping), Tab between the fields, Cmd-V pastes into a field, **Esc**
+  closes and leaves the match selected. A click in the page gives the
+  typing back to the page; the bar stays and recounts as you edit.
+- **Replace** changes the current match and moves to the next; **Replace
+  All** is one edit (one Undo takes it all back) and says how many.
+- Later, if asked for: Match case, Whole word, and Find in All Documents
+  (a drawer list of matches across a writing; sketch C, 0.06 sheet).
 
 ### Going back
 
@@ -381,8 +387,8 @@ redraw mid-write and a bar would only flash. The dithered dot is an honest
 | `<Project name> ›` | the project's name | Project documents (Outline pinned first) and folders › |
 | `Sections ›` | Sections | Headings of the current document, indented by level |
 | `Links ›` | Links | Links in this document (target, ⚠ if broken, web links marked) and **Linking here** — backlinks from other project documents. Clicking goes there; editing/removing stays in the link pill |
-| `Find ›` | Find | Find & Replace (see below); opened by the row or Cmd-F, prefilled with the selection if there is one |
 | `Focus ›` | Focus | 10 · 15 · 25 · 45 · 60 min, 250 · 500 · 1,000 new words, Other…, Stop This Goal |
+| `Find…` | (no blade) | Opens the find bar (see Find & Replace), Cmd-F |
 | `History ›` | History | One timeline of versions (see below) |
 | `Export ›` | Export | Markdown… · Print… · Template… |
 | `Settings ›` | Settings | App preferences: Session clock on/off, Word count on/off |
@@ -398,10 +404,20 @@ Restoring a version never deletes anything newer. Built so far (105): the
 blade lists one version per sitting (the last checkpoint before a pause of
 ten minutes or more), every named moment, and the latest, up to 60;
 picking one rebuilds it from the journal and opens it as a new document
-beside this one, "Name (Nov 27 16.24)". Not yet built: `+ Mark this
-version…`, and stepping back and forward through every version in place.
-Open question: restore as a copy (built) or as the newest version of the
-same document (the first design). (Parallel, separately
+beside this one, "Name (Nov 27 16.24)". **Viewing in place (0.06):**
+picking a version now shows it in place, read only; the copy is Cmd-K ›
+Open Version as a Copy. The strip turns black: "Viewing Nov 27 16:24
+(3 of 12)" and the keys; a Find row sits below it (no Replace); a double
+dotted frame surrounds the page; a 3-px bar in the left margin marks each
+paragraph that differs from the live text. **Cmd-<** older, **Cmd->**
+newer (Cmd-[ and Cmd-] stay free; Cmd-+/- are text size). The mouse
+selects and **Cmd-C** copies, so text can be carried back; any key that
+would edit, or **Esc**, returns to now with the cursor, scroll and Undo
+as they were. The blade's first row, **Find in Versions…**, opens the
+latest with Find ready, and the search follows you from version to
+version. Saving, autosave and History checkpoints never run on a viewed
+version (each ends the view or waits). Not yet built: `+ Mark this
+version…`. (Parallel, separately
 editable drafts — the Ellipsus "connected drafts" idea — are in the parking
 lot.)
 

@@ -1,0 +1,450 @@
+/*
+ * The find bar, and viewing a past version in place (DESIGN.md: Find;
+ * History). Both use the same two-row bar across the top of the page; the
+ * page moves down by its height while it is open, so nothing is covered.
+ *
+ * Find (Cmd-F):      Find [........]  2 of 3  < >              Esc closes
+ *                    Replace [.....]  (Replace) (Replace All)
+ * Viewing a version: an inverted strip naming the version and the keys,
+ *                    then Find [........]  2 of 3  < >  (no Replace).
+ *
+ * Both rows are always there: choosing Replace moves nothing. Return or
+ * Cmd-G finds the next match, Shift-Return or Cmd-Shift-G the previous,
+ * Tab moves between the fields, Esc closes (a version: back to now). A
+ * click in the page puts the typing back in the page; the bar stays.
+ * While viewing, any key that would edit goes back to now instead.
+ */
+#include "findbar.h"
+#include "editor.h"
+#include "journal.h"
+#include "document.h"
+#include "chrome.h"
+#include <Quickdraw.h>
+#include <Fonts.h>
+#include <Events.h>
+#include <Memory.h>
+#include <Scrap.h>
+#include <TextUtils.h>
+#include <ToolUtils.h>
+
+#define kRowH   22
+#define kBarH   (2 * kRowH)              /* both rows, always */
+#define kLabelW 52
+#define kFieldX 60
+#define kFieldW 170
+
+enum { kFocusPage, kFocusFind, kFocusRepl };
+
+static WindowPtr gWin;
+static char   gMode;                     /* 0 closed, 'f' find, 'h' a version */
+static Str63  gFind, gRepl;
+static short  gFocus;
+static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
+static unsigned long gSeenEdit;          /* recount after the page changes */
+static Boolean gCaretOn;
+static unsigned long gBlink;
+static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB;
+
+/* the version being viewed */
+#define kMaxVers 60
+static JRVersion gVers[kMaxVers];
+static short  gVersN, gVersAt;
+
+static void UIFont(short size, Style face)
+{
+    TextFont(3);                         /* Geneva */
+    TextSize(size);
+    TextFace(face);
+}
+
+static void CStr(const char *c, unsigned char *p)
+{
+    p[0] = 0;
+    while (*c && p[0] < 250) p[++p[0]] = (unsigned char)*c++;
+}
+
+static void Cat(unsigned char *p, const unsigned char *q)
+{
+    short i;
+    for (i = 1; i <= q[0] && p[0] < 250; i++) p[++p[0]] = q[i];
+}
+
+Boolean Bar_IsOpen(void) { return gMode != 0; }
+Boolean Bar_IsViewing(void) { return gMode == 'h'; }
+short   Bar_Height(void) { return gMode ? kBarH : 0; }
+
+/* ---- drawing ------------------------------------------------------------ */
+
+static void DrawField(Rect *r, const unsigned char *t, Boolean focused)
+{
+    EraseRect(r);
+    FrameRect(r);
+    UIFont(10, 0);
+    MoveTo(r->left + 4, r->bottom - 4);
+    DrawString(t);
+    if (focused && gCaretOn) {
+        short x = r->left + 5 + StringWidth(t);
+        MoveTo(x, r->top + 3);
+        LineTo(x, r->bottom - 4);
+    }
+}
+
+static void DrawButton(Rect *r, const char *label)
+{
+    Str63 t;
+    CStr(label, t);
+    EraseRect(r);
+    FrameRoundRect(r, 10, 10);
+    UIFont(10, 0);
+    MoveTo((r->left + r->right - StringWidth(t)) / 2, r->bottom - 4);
+    DrawString(t);
+}
+
+static void DrawArrows(void)
+{
+    PolyHandle p;
+    p = OpenPoly();                      /* previous: points left */
+    MoveTo(gPrevR.left, gPrevR.top + 5); LineTo(gPrevR.left + 6, gPrevR.top);
+    LineTo(gPrevR.left + 6, gPrevR.top + 10); LineTo(gPrevR.left, gPrevR.top + 5);
+    ClosePoly(); PaintPoly(p); KillPoly(p);
+    p = OpenPoly();                      /* next: points right */
+    MoveTo(gNextR.left, gNextR.top); LineTo(gNextR.left + 6, gNextR.top + 5);
+    LineTo(gNextR.left, gNextR.top + 10); LineTo(gNextR.left, gNextR.top);
+    ClosePoly(); PaintPoly(p); KillPoly(p);
+}
+
+static void CountText(unsigned char *t)
+{
+    Str31 n;
+    t[0] = 0;
+    if (!gFind[0]) return;
+    if (!gCount) { CStr("Not found", t); return; }
+    NumToString(gBefore + 1 > gCount ? gCount : gBefore + 1, n); Cat(t, n);
+    CStr(" of ", n); Cat(t, n);
+    NumToString(gCount, n); Cat(t, n);
+}
+
+static void DrawFindRow(short top)
+{
+    Rect r;
+    Str63 t;
+    UIFont(10, 0);
+    CStr("Find", t);
+    MoveTo(10, top + 15); DrawString(t);
+    SetRect(&gFindR, kFieldX, top + 3, kFieldX + kFieldW, top + 19);
+    DrawField(&gFindR, gFind, gFocus == kFocusFind);
+    SetRect(&r, gFindR.right + 6, top + 2, gFindR.right + 70, top + 19);
+    EraseRect(&r);
+    CountText(t);
+    UIFont(9, 0);
+    MoveTo(gFindR.right + 10, top + 15); DrawString(t);
+    SetRect(&gPrevR, gFindR.right + 76, top + 6, gFindR.right + 83, top + 17);
+    SetRect(&gNextR, gFindR.right + 94, top + 6, gFindR.right + 101, top + 17);
+    DrawArrows();
+}
+
+static void VersionLabel(unsigned char *t)
+{
+    Str31 n, s;
+    CStr("Viewing ", t);
+    s[0] = 0;                            /* (the stamp appends) */
+    Doc_VersionStamp(gVers[gVersAt].time, s);
+    {   short k; for (k = 1; k <= s[0]; k++) if (s[k] == '.') s[k] = ':'; }
+    Cat(t, s);
+    CStr("  (", n); Cat(t, n);
+    NumToString(gVersN - gVersAt, n); Cat(t, n);   /* 1 = the latest */
+    CStr(" of ", n); Cat(t, n);
+    NumToString(gVersN, n); Cat(t, n);
+    CStr(")", n); Cat(t, n);
+}
+
+void Bar_Draw(void)
+{
+    Rect r;
+    Str63 t;
+    unsigned char lab[100];
+    if (!gMode || !gWin) return;
+    SetPort(gWin);
+    SetRect(&r, 0, 0, gWin->portRect.right, kBarH);
+    EraseRect(&r);
+    if (gMode == 'h') {                  /* not the live text: black strip */
+        SetRect(&r, 0, 0, gWin->portRect.right, kRowH - 2);
+        PaintRect(&r);
+        TextMode(srcBic);                /* white on black */
+        UIFont(10, 0);
+        VersionLabel(lab);
+        MoveTo(10, 14); DrawString(lab);
+        UIFont(9, 0);
+        CStr("Cmd-< older   Cmd-> newer   Esc: now", t);
+        MoveTo(gWin->portRect.right - 8 - StringWidth(t), 14); DrawString(t);
+        TextMode(srcOr);
+        DrawFindRow(kRowH);
+    } else {
+        DrawFindRow(0);
+        UIFont(9, 0);
+        CStr("Esc closes", t);
+        MoveTo(gWin->portRect.right - 8 - StringWidth(t), 15); DrawString(t);
+        UIFont(10, 0);
+        CStr("Replace", t);
+        MoveTo(10, kRowH + 15); DrawString(t);
+        SetRect(&gReplR, kFieldX, kRowH + 3, kFieldX + kFieldW, kRowH + 19);
+        DrawField(&gReplR, gRepl, gFocus == kFocusRepl);
+        SetRect(&gReplB, gReplR.right + 12, kRowH + 3, gReplR.right + 80, kRowH + 19);
+        SetRect(&gAllB, gReplB.right + 10, kRowH + 3, gReplB.right + 100, kRowH + 19);
+        DrawButton(&gReplB, "Replace");
+        DrawButton(&gAllB, "Replace All");
+    }
+    MoveTo(0, kBarH - 1);
+    LineTo(gWin->portRect.right, kBarH - 1);
+}
+
+static void RedrawFields(void)
+{
+    if (!gMode) return;
+    SetPort(gWin);
+    DrawFindRow(gMode == 'h' ? kRowH : 0);
+    if (gMode == 'f') DrawField(&gReplR, gRepl, gFocus == kFocusRepl);
+}
+
+/* ---- finding -------------------------------------------------------------- */
+
+static void Recount(void)
+{
+    long a, b;
+    Ed_SelRange(&a, &b);
+    gCount = Ed_CountMatches(gFind, a, &gBefore);
+    gSeenEdit = Ed_LastEditTick();
+}
+
+/* Select the next (dir 1) or previous (-1) match; from the selection. */
+static Boolean Go(short dir, Boolean fromStart)
+{
+    long a, b, at;
+    if (!gFind[0]) return false;
+    Ed_SelRange(&a, &b);
+    at = Ed_FindFrom(gFind, fromStart ? a : (dir > 0 ? b : a), dir);
+    if (at < 0) { Recount(); RedrawFields(); SysBeep(1); return false; }
+    Ed_Select(at, at + gFind[0]);
+    Recount();
+    RedrawFields();
+    return true;
+}
+
+/* The find text changed: show the first match at or after the cursor. */
+static void Retarget(void)
+{
+    Ed_SetHighlight(gFind);
+    if (gFind[0]) Go(1, true);
+    else { gCount = gBefore = 0; RedrawFields(); }
+}
+
+void Bar_Next(short dir)
+{
+    if (!gFind[0]) { Bar_OpenFind(); return; }
+    if (!gMode) Bar_OpenFind();
+    Go(dir, false);
+}
+
+/* ---- opening and closing -------------------------------------------------- */
+
+void Bar_Init(WindowPtr w) { gWin = w; }
+
+static void Open(char mode)
+{
+    Boolean was = gMode != 0;
+    gMode = mode;
+    gFocus = kFocusFind;
+    gCaretOn = true;
+    gBlink = TickCount();
+    if (!was) Ed_SetTopInset(kBarH - 20);   /* below the bar (the strip's
+                                               20 px are already allowed) */
+    Ed_SetHighlight(gFind);
+    Recount();
+    Bar_Draw();
+}
+
+void Bar_OpenFind(void)
+{
+    if (gMode == 'h') { gFocus = kFocusFind; RedrawFields(); return; }
+    Open('f');
+}
+
+void Bar_Close(void)
+{
+    if (!gMode) return;
+    if (gMode == 'h') Ed_ViewEnd();      /* back to the live text */
+    gMode = 0;
+    Ed_SetHighlight(NULL);
+    Ed_SetTopInset(0);                   /* redraws the page */
+    Chrome_Draw();
+}
+
+/* ---- viewing a version ---------------------------------------------------- */
+
+static Boolean ShowVersion(short i)
+{
+    Ptr t;
+    long len;
+    if (i < 0 || i >= gVersN) { SysBeep(1); return false; }
+    if (!JR_BuildVersion(gVers[i].end, &t, &len)) { SysBeep(1); return false; }
+    if (!Ed_ViewText(t, len)) { DisposePtr(t); SysBeep(1); return false; }
+    DisposePtr(t);
+    gVersAt = i;
+    Ed_SetHighlight(gFind);
+    Recount();
+    Bar_Draw();
+    return true;
+}
+
+/* View version i of the open document (History blade); i < 0: the latest. */
+Boolean Bar_View(short i)
+{
+    gVersN = JR_Versions(gVers, kMaxVers);
+    if (!gVersN) { SysBeep(1); return false; }
+    if (i < 0 || i >= gVersN) i = gVersN - 1;
+    if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
+    if (!ShowVersion(i)) return false;
+    Open('h');
+    gFocus = kFocusPage;                 /* reading first; Cmd-F to search */
+    Bar_Draw();
+    return true;
+}
+
+void Bar_Step(short dir)                 /* -1 older, 1 newer */
+{
+    if (gMode != 'h') { SysBeep(1); return; }
+    ShowVersion(gVersAt + dir);
+}
+
+/* Cmd-K: Open This Version as a Copy, beside the document. */
+void Bar_OpenCopy(void)
+{
+    Ptr t;
+    long len;
+    JRVersion v;
+    if (gMode != 'h') { SysBeep(1); return; }
+    v = gVers[gVersAt];
+    Bar_Close();                         /* the live document comes back first */
+    if (!JR_BuildVersion(v.end, &t, &len)) { SysBeep(1); return; }
+    if (!Doc_OpenVersion(t, len, v.time)) SysBeep(1);
+    DisposePtr(t);
+}
+
+/* ---- keys, clicks, idle ------------------------------------------------- */
+
+static void FieldKey(unsigned char *f, unsigned char ch)
+{
+    if (ch == 0x08) { if (f[0]) f[0]--; }
+    else if (ch >= 0x20 && ch != 0x7F && f[0] < 60) f[++f[0]] = ch;
+    else return;
+    gCaretOn = true;
+    gBlink = TickCount();
+    if (f == gFind) Retarget();
+    else RedrawFields();
+}
+
+/* A key while the bar is open: true if the bar took it. */
+Boolean Bar_Key(EventRecord *ev)
+{
+    unsigned char ch = (unsigned char)(ev->message & charCodeMask);
+    Boolean shift = (ev->modifiers & shiftKey) != 0;
+    if (!gMode) return false;
+    if (ch == 0x1B) { Bar_Close(); return true; }          /* Esc */
+    if (gFocus == kFocusPage) {
+        if (gMode == 'h') {
+            if (ch >= 0x1C && ch <= 0x1F) return false;    /* arrows move, select */
+            Bar_Close();                 /* a key that would edit: back to now */
+            return true;
+        }
+        return false;                    /* find: typing goes to the page */
+    }
+    if (ch == '\t') {
+        if (gMode == 'f') gFocus = gFocus == kFocusFind ? kFocusRepl : kFocusFind;
+        RedrawFields();
+        return true;
+    }
+    if (ch == '\r' || ch == 0x03) {
+        if (gFocus == kFocusRepl) Bar_Replace(false);
+        else Go(shift ? -1 : 1, false);
+        return true;
+    }
+    if (ch >= 0x1C && ch <= 0x1F) return true;              /* arrows: nothing */
+    FieldKey(gFocus == kFocusRepl ? gRepl : gFind, ch);
+    return true;
+}
+
+/* Cmd-V into a field: the clipboard's text, up to what fits. */
+Boolean Bar_Paste(void)
+{
+    Handle h;
+    long off, n, i;
+    unsigned char *f;
+    if (!gMode || gFocus == kFocusPage) return false;
+    f = gFocus == kFocusRepl ? gRepl : gFind;
+    h = NewHandle(0);
+    if (!h) return true;
+    n = GetScrap(h, 'TEXT', &off);
+    for (i = 0; i < n && f[0] < 60; i++) {
+        unsigned char c = (unsigned char)(*h)[i];
+        if (c == '\r') break;            /* one line */
+        f[++f[0]] = c;
+    }
+    DisposeHandle(h);
+    if (f == gFind) Retarget(); else RedrawFields();
+    return true;
+}
+
+void Bar_Replace(Boolean all)
+{
+    long a, b, n;
+    if (gMode != 'f' || !gFind[0]) { SysBeep(1); return; }
+    if (all) {
+        unsigned char msg[64];
+        Str31 num;
+        n = Ed_ReplaceAll(gFind, gRepl);
+        if (n < 0) { SysBeep(1); return; }
+        NumToString(n, num);
+        msg[0] = 0; Cat(msg, num);
+        CStr(" replaced", num); Cat(msg, num);
+        Recount();
+        Bar_Draw();
+        Chrome_ShowMessage(msg, 3);      /* the bar covers the strip: shows on close */
+        return;
+    }
+    Ed_SelRange(&a, &b);                 /* the current match, if selected */
+    if (b - a != gFind[0] || Ed_FindFrom(gFind, a, 1) != a) { Go(1, true); return; }
+    Ed_ReplaceSelection(gRepl);
+    Go(1, false);                        /* on to the next */
+}
+
+/* A click: true if it was in the bar. A click in the page gives the
+   typing back to the page and leaves the bar open. */
+Boolean Bar_Click(Point pt)
+{
+    if (!gMode) return false;
+    if (pt.v >= kBarH) {
+        if (gFocus != kFocusPage) { gFocus = kFocusPage; RedrawFields(); }
+        return false;
+    }
+    if (PtInRect(pt, &gFindR)) gFocus = kFocusFind;
+    else if (gMode == 'f' && PtInRect(pt, &gReplR)) gFocus = kFocusRepl;
+    else if (PtInRect(pt, &gPrevR) || (pt.h >= gPrevR.left - 4 && pt.h < gPrevR.right + 4
+             && pt.v >= gPrevR.top - 4 && pt.v < gPrevR.bottom + 4)) Go(-1, false);
+    else if (pt.h >= gNextR.left - 4 && pt.h < gNextR.right + 4
+             && pt.v >= gNextR.top - 4 && pt.v < gNextR.bottom + 4) Go(1, false);
+    else if (gMode == 'f' && PtInRect(pt, &gReplB)) Bar_Replace(false);
+    else if (gMode == 'f' && PtInRect(pt, &gAllB)) Bar_Replace(true);
+    RedrawFields();
+    return true;
+}
+
+void Bar_Idle(void)
+{
+    if (!gMode) return;
+    if (Ed_LastEditTick() != gSeenEdit) { Recount(); RedrawFields(); }
+    if (gFocus != kFocusPage && TickCount() - gBlink >= 30) {
+        gBlink = TickCount();
+        gCaretOn = !gCaretOn;
+        RedrawFields();
+    }
+}

@@ -1,5 +1,6 @@
 #include "journal.h"
 #include "textbuf.h"
+#include "editor.h"
 
 #include <Files.h>
 #include <OSUtils.h>
@@ -235,6 +236,8 @@ Boolean JR_Checkpoint(long caret, const char *label)
     short ref;
     OSErr err;
     Boolean snapshot;
+
+    if (Ed_Viewing()) return false;      /* the buffer holds a past version */
 
     if (!gAttached) return false;
     if (label) while (label[labelLen] && labelLen < 63) labelLen++;

@@ -74,6 +74,20 @@ Boolean Ed_JumpFootnote(void);      /* mark <-> note; false if on neither */
 void    Ed_SelRange(long *start, long *end);
 long    Ed_PosAt(Point pt);            /* the text position under a point */
 Boolean Ed_HasTK(void);               /* the text holds a TK placeholder */
+/* Find (findbar.c): the page lower by px; matches of pat boxed (empty:
+   none); search, count, replace; Replace All as one edit (-1: no memory). */
+void    Ed_SetTopInset(short px);
+void    Ed_SetHighlight(const unsigned char *pat);
+long    Ed_FindFrom(const unsigned char *pat, long from, short dir);
+long    Ed_CountMatches(const unsigned char *pat, long at, long *before);
+void    Ed_ReplaceSelection(const unsigned char *s);
+long    Ed_ReplaceAll(const unsigned char *pat, const unsigned char *rep);
+/* A past version shown in place, read only: the live text, cursor,
+   scroll and Undo are kept aside and come back with Ed_ViewEnd. */
+Boolean Ed_ViewText(const char *t, long n);
+void    Ed_ViewEnd(void);
+Boolean Ed_Viewing(void);
+long    Ed_ViewDiffs(void);            /* paragraphs that differ from now */
 void    Ed_DeleteSelection(void);
 
 void    Ed_Select(long a, long b);

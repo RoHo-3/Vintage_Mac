@@ -1,4 +1,5 @@
 #include "chrome.h"
+#include "findbar.h"
 #include "textbuf.h"
 
 #include <Fonts.h>
@@ -120,6 +121,7 @@ static void DrawStrip(void)
 {
     Rect r;
     short i, w;
+    if (Bar_IsOpen()) return;            /* the find bar has the top */
     SetRect(&r, 0, 0, gWin->portRect.right, kStripH);
     EraseRect(&r);
     MoveTo(0, kStripH - 1);
@@ -295,6 +297,7 @@ static void ShowFooter(void)
 static void EraseStrip(void)
 {
     Rect r;
+    if (Bar_IsOpen()) return;
     SetPort(gWin);
     SetRect(&r, 0, 0, gWin->portRect.right, kStripH);
     EraseRect(&r);

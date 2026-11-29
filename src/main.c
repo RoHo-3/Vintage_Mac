@@ -30,6 +30,7 @@
 #include "palette.h"
 #include "build_number.h"
 #include "links.h"
+#include "findbar.h"
 
 static char gLinkURL[256];
 
@@ -397,6 +398,8 @@ static void DoCommandKey(EventRecord *ev)
         return;
     }
     Pill_Hide();                         /* any command puts the pill away */
+    if (Bar_IsViewing() && (c == 'o' || c == 'n' || c == '\\'))
+        Bar_Close();                     /* back to now before leaving the page */
     if (c == 'k' && !Lib_IsOpen()) {     /* Cmd-K: the command palette */
         if (Drawer_IsOpen()) Drawer_Close();   /* its update redraws the page,
                                                   then the card over it */
@@ -435,6 +438,17 @@ static void DoCommandKey(EventRecord *ev)
             if (code == 0x19) { Ed_BlockFormat('t'); return; }
             if (code == 0x27) { Ed_BlockFormat('q'); return; }
         }
+    }
+    if (c == 'f') { Bar_OpenFind(); return; }                 /* Cmd-F */
+    if (c == 'g') { Bar_Next(shift ? -1 : 1); return; }       /* Cmd-G, Cmd-Shift-G */
+    if (c == '<' || c == '>' || (shift && (c == ',' || c == '.'))) {
+        Bar_Step((c == '<' || c == ',') ? -1 : 1);            /* History: older, newer */
+        return;
+    }
+    if (c == 'v' && Bar_Paste()) return;                      /* into the find bar */
+    if (Bar_IsViewing() && c != 'c' && c != 'a' && c != 'q' && c != 'k') {
+        SysBeep(1);                      /* a past version: copy, not change */
+        return;
     }
     switch (c) {
     case 'q': if (Doc_CanQuit()) gQuit = true; break;
@@ -476,9 +490,10 @@ static void DoMouseDown(EventRecord *ev)
             else if (Drawer_IsOpen()) Drawer_Click(pt, ev);
             else if (Palette_IsOpen()) Palette_Click(pt);
             else if (Pill_Click(pt)) ;   /* the pill's own button */
+            else if (Bar_Click(pt)) ;    /* the find bar */
             else {
                 Pill_Hide();
-                if (Chrome_HamburgerClick(pt)) Drawer_Open();
+                if (!Bar_IsOpen() && Chrome_HamburgerClick(pt)) Drawer_Open();
                 else if ((ev->modifiers & cmdKey)
                          && Link_At(Ed_PosAt(pt), gLinkURL, sizeof gLinkURL)) {
                     while (StillDown()) ;    /* Cmd-click a link: follow it */
@@ -560,6 +575,7 @@ static void HandleEvent(EventRecord *ev)
                 Pill_Hide();
                 if (ch == 0x1B) break;
             }
+            if (Bar_Key(ev)) break;      /* the find bar's fields, Esc */
             if ((ch >= 0x20 && ch != 0x7F) || ch == '\r' || ch == 0x03 || ch == '\t')
                 Chrome_CharTyped();      /* the session clock starts with writing */
             Ed_Key(ev);
@@ -575,6 +591,7 @@ static void HandleEvent(EventRecord *ev)
             else {
                 Ed_DrawAll();
                 Chrome_Draw();
+                Bar_Draw();              /* over the strip while open */
                 Pill_Redraw();           /* a card floats over the page again */
                 Palette_Redraw();
             }
@@ -671,6 +688,7 @@ int main(void)
     Drawer_Init(gWindow);
     Pill_Init(gWindow);
     Palette_Init(gWindow);
+    Bar_Init(gWindow);
     gT[tInit] = TickCount();
     Ed_Hold(true);               /* no drawing while it opens: the first
                                     update draws the page once */
@@ -716,8 +734,9 @@ int main(void)
         else {
             Ed_Idle();
             Chrome_Idle();
-            if (Chrome_TakeHoverOpen())
-                Drawer_OpenByHover();
+            Bar_Idle();
+            if (!Bar_IsOpen() && Chrome_TakeHoverOpen())
+                Drawer_OpenByHover();    /* the bar covers the hamburger */
         }
         Doc_Idle();
     }

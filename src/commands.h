@@ -21,6 +21,7 @@ enum {
     cNextTK, cInsertTK,
     cFocusMinutes, cFocusWords, cFocusClear, cHistory,
     cFootnote, cJumpFootnote, cFollowLink, cCuts,
+    cFind, cFindAgain, cFindPrev, cReplaceAll, cVerOlder, cVerNewer, cVerNow, cVerCopy,
     cTplArticle, cTplBook, cTplEssay, cTplJournal, cTplScript, cTplStory
 };
 

@@ -10,6 +10,7 @@
 #include "app.h"
 #include "commands.h"
 #include "tk.h"
+#include "findbar.h"
 
 #include <Files.h>
 #include <Quickdraw.h>
@@ -35,7 +36,7 @@ static short gY;                         /* top of the panel being drawn: 0, or 
 enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus };
 enum { aNone, aPush, aOpenDoc, aJump, aLibrary, aQuit,
        aFont, aSize, aMarks, aWords, aClock, aNewDoc, aMoveLib, aBackup, aNewFolder,
-       aVersion, aGoal, aGoalOther, aGoalOff, aHead };
+       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions };
 
 typedef struct {
     short kind;
@@ -224,7 +225,7 @@ static void BuildHistory(void)
     short n = JR_Versions(gVers, kMaxVersions), i, k;
     Row *r;
     if (n == 0) { AddRow("No history yet", aNone, 0); return; }
-    AddRow("Opens a copy beside this one", aNone, 0);
+    r = AddRow("Find in Versions\311", aFindVersions, 0);   /* the latest, searching */
     for (i = n - 1; i >= 0; i--) {
         r = AddRow("", aVersion, i);
         if (!r) break;
@@ -318,6 +319,7 @@ static void BuildRows(void)
         r->arrow = 1;                        /* greyed until there are headings */
         r = AddRow("Focus", aPush, -kFocus); r->arrow = 1;
         GoalValue(r->value);                 /* "25 min" while one is set */
+        r = AddRow("Find\311", aFind, 0); CStr("Cmd-F", r->value);
         r = AddRow("History", Doc_HasFile() ? aPush : aNone, -kHistory);
         r->arrow = 1;                        /* greyed until it has a file */
         r = AddRow("Settings", aPush, -kSettings); r->arrow = 1;
@@ -746,16 +748,20 @@ static void Activate(short i)
         break;
     case aHead:                          /* a folder heading its documents */
         break;
-    case aVersion: {
-        Ptr t;
-        long len;
-        JRVersion v = gVers[r->arg];
-        if (!JR_BuildVersion(v.end, &t, &len)) { SysBeep(1); break; }
+    case aVersion:                       /* shown in place, read only; Cmd-< and
+                                            Cmd-> step, Esc is now, Cmd-K opens
+                                            it as a copy */
         Drawer_Close();
-        if (!Doc_OpenVersion(t, len, v.time)) SysBeep(1);
-        DisposePtr(t);
+        Bar_View((short)r->arg);
         break;
-    }
+    case aFindVersions:                  /* the latest version, Find ready */
+        Drawer_Close();
+        if (Bar_View(-1)) Bar_OpenFind();
+        break;
+    case aFind:
+        Drawer_Close();
+        Bar_OpenFind();
+        break;
     case aMoveLib:
         Drawer_Close();
         App_MoveLibrary();

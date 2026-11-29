@@ -105,11 +105,18 @@ and the typewriter app icon.
 
 ## 0.06 alpha — find and revisit (GitHub milestone ".06 alpha")
 
-- **Find, Find Again and Replace** (Cmd-F, Cmd-G): a drawer blade and
-  Cmd-K commands, working the way the classic Mac Find does. No way to
-  search a document today: the biggest everyday gap left.
-- **History, step-through in place:** read-only, keys to step back and
-  forward one version at a time (the remaining History piece before v1).
+- **Find, Find Again and Replace** (Cmd-F, Cmd-G): built (committed,
+  build held): one two-row bar, Find… in the drawer. DESIGN.md.
+- **History, step-through in place:** built (committed, build held):
+  inverted strip, Find row, double dotted frame, changed-paragraph bar;
+  Cmd-< / Cmd->; select and copy back. DESIGN.md.
+- **Focus, stages B and C:** progress line and centred goal counter;
+  the celebration (comps C1-C3, Robert to pick).
+- **Stats for Writers** (DCR): a drawer blade of totals (words typed, time
+  writing, documents made, goals met; per writing), a dot on its row when
+  a milestone is new, the first at 1,000 words typed with a thank-you and
+  a request for feedback. Milestones are one table (what to count, the
+  threshold, the message), documented for adding more.
 - **TK dot in the drawer** beside documents that still have a placeholder
   (built: a small dot at the row's right end; the open document read from
   memory, others from disk in 2 KB pieces, cached by modified date; the

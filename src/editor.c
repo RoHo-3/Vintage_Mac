@@ -7,6 +7,7 @@
 #include "journal.h"
 
 #include <Fonts.h>
+#include <stdlib.h>
 #include <Memory.h>
 #include <ToolUtils.h>
 #include <OSUtils.h>
@@ -17,7 +18,9 @@
 #define kFontMonaco   4          /* fallback if our font is missing */
 #define kLeft         46         /* left margin */
 #define kColumnW      420        /* text column width */
-#define kTopPad       24
+#define kTopPadBase   24
+static short gTopPad = kTopPadBase;     /* more while the find bar is open */
+#define kTopPad       gTopPad
 #define kBottomPad    14
 #define kBlinkTicks   30
 #define kDoubleTicks  30
@@ -384,6 +387,42 @@ static void DrawBlock(LineInfo *li, short y, short h, short base)
     }
 }
 
+/* ---- find and version viewing (findbar.c drives these) ---------------- */
+
+static unsigned char gHi[64];            /* boxed wherever it appears; empty: off */
+static Boolean gViewing;                 /* a past version shown, read only */
+static Ptr     gLive;                    /* the live text, held while viewing */
+static long    gLiveLen, gLiveTop, gLiveA, gLiveC;
+static unsigned long *gLiveHash;         /* the live paragraphs, sorted */
+static long    gLiveHashN;
+static long   *gDiffPS;                  /* viewed paragraphs not in the live text */
+static long    gDiffN;
+
+static unsigned char Fold(unsigned char c)   /* case-blind for A-Z */
+{
+    return (c >= 'A' && c <= 'Z') ? (unsigned char)(c + 32) : c;
+}
+
+static Boolean MatchAt(long p, const unsigned char *pat, long len)
+{
+    short i;
+    if (!pat[0] || p + pat[0] > len) return false;
+    for (i = 1; i <= pat[0]; i++)
+        if (Fold(TB_Char(p + i - 1)) != Fold(pat[i])) return false;
+    return true;
+}
+
+static Boolean ParaDiffers(long ps)
+{
+    long lo = 0, hi = gDiffN - 1, m;
+    while (lo <= hi) {
+        m = (lo + hi) / 2;
+        if (gDiffPS[m] == ps) return true;
+        if (gDiffPS[m] < ps) lo = m + 1; else hi = m - 1;
+    }
+    return false;
+}
+
 static void DrawLine(long line, short y)
 {
     Rect r, dst;
@@ -441,6 +480,24 @@ static void DrawLine(long line, short y)
         x += w;
     }
     DrawRun(li.level, runSt, runX, base, n);
+
+    if (gHi[0]) {                        /* find: a box round each match */
+        long lim = li.e, len = TB_Len();
+        for (p = li.s; p < lim; p++)
+            if (MatchAt(p, gHi, len)) {
+                long q = p + gHi[0] < li.e ? p + gHi[0] : li.e;
+                short x1 = XOf(&li, p), x2 = XOf(&li, q);
+                if (x2 > x1) {
+                    SetRect(&r, x1 - 1, y, x2 + 1, y + h);
+                    FrameRect(&r);
+                }
+                p += gHi[0] - 1;
+            }
+    }
+    if (gViewing && gDiffN && ParaDiffers(li.ps)) {   /* differs from now */
+        SetRect(&r, kLeft - 14, y, kLeft - 11, y + h);
+        PaintRect(&r);
+    }
 
     if (HasSel()) {                      /* reverse the selected part */
         next = (line + 1 < LY_Count()) ? LY_Start(line + 1) : TB_Len() + 1;
@@ -516,6 +573,24 @@ static void DrawLines(long from, long to)
         EraseRect(&r);
     }
     DrawHairline(false);
+    if (gViewing) {                      /* not the live text: a double dotted frame */
+        Rect f;
+        short top = kTopPad - 4, bottom = gWin->portRect.bottom - kFooterH - 2;
+        short xs[4];
+        short k;
+        xs[0] = kLeft - 22; xs[1] = kLeft - 19;
+        xs[2] = kLeft + kColumnW + 16; xs[3] = kLeft + kColumnW + 19;
+        PenPat(&qd.gray);
+        for (k = 0; k < 4; k++) {
+            SetRect(&f, xs[k], top, xs[k] + 1, bottom);
+            PaintRect(&f);
+        }
+        SetRect(&f, xs[0], top, xs[3] + 1, top + 1); PaintRect(&f);
+        SetRect(&f, xs[1], top + 3, xs[2] + 1, top + 4); PaintRect(&f);
+        SetRect(&f, xs[0], bottom - 1, xs[3] + 1, bottom); PaintRect(&f);
+        SetRect(&f, xs[1], bottom - 4, xs[2] + 1, bottom - 3); PaintRect(&f);
+        PenNormal();
+    }
 }
 
 #define kToEnd 0x7FFFFFFFL
@@ -774,6 +849,7 @@ static void Edit(long from, long oldLen, const char *src, long newLen,
     Boolean coalesce = typing && gTyping && oldLen == 0 && gUndoN > 0
         && gUndo[gUndoN - 1].kind == 'i'
         && gUndo[gUndoN - 1].pos + gUndo[gUndoN - 1].len == from;
+    if (gViewing) { SysBeep(1); return; }   /* a past version: read only */
 
     if (coalesce) {
         UndoRec *t = &gUndo[gUndoN - 1];
@@ -884,7 +960,7 @@ void Ed_Undo(void)
 {
     short g;
     UndoRec r;
-    if (gUndoN == 0) { SysBeep(1); return; }
+    if (gUndoN == 0 || gViewing) { SysBeep(1); return; }
     g = gUndo[gUndoN - 1].group;
     while (gUndoN > 0 && gUndo[gUndoN - 1].group == g) {
         r = gUndo[--gUndoN];
@@ -902,7 +978,7 @@ void Ed_Redo(void)
 {
     short g;
     UndoRec r;
-    if (gRedoN == 0) { SysBeep(1); return; }
+    if (gRedoN == 0 || gViewing) { SysBeep(1); return; }
     g = gRedo[gRedoN - 1].group;
     while (gRedoN > 0 && gRedo[gRedoN - 1].group == g) {
         r = gRedo[--gRedoN];
@@ -1910,6 +1986,206 @@ static Boolean TKAt(long p, long len)
         && (p == 0 || !IsLetter(TB_Char(p - 1)))
         && (p + 2 >= len || !IsLetter(TB_Char(p + 2)));
 }
+
+/* ---- find, replace and viewing a version: the editor's side ----------- */
+
+void Ed_SetTopInset(short px)            /* the page starts px lower (find bar) */
+{
+    if (gTopPad == kTopPadBase + px) return;
+    gTopPad = kTopPadBase + px;
+    ScrollToCaret();
+    Ed_DrawAll();
+}
+
+void Ed_SetHighlight(const unsigned char *pat)
+{
+    short n = pat ? pat[0] : 0, i;
+    if (n > 63) n = 63;
+    for (i = 1; i <= n; i++) gHi[i] = pat[i];
+    gHi[0] = (unsigned char)n;
+    Ed_DrawAll();
+}
+
+/* The next match from 'from' (dir 1) or before it (dir -1), wrapping;
+   -1 if none. Case-blind for A-Z. */
+long Ed_FindFrom(const unsigned char *pat, long from, short dir)
+{
+    long len = TB_Len(), p, i;
+    if (!pat[0] || pat[0] > len) return -1;
+    for (i = 0; i <= len; i++) {
+        if (dir > 0) { p = from + i; if (p > len - pat[0]) p -= len - pat[0] + 1; }
+        else { p = from - 1 - i; if (p < 0) p += len - pat[0] + 1; }
+        if (p >= 0 && MatchAt(p, pat, len)) return p;
+    }
+    return -1;
+}
+
+/* How many matches, and how many start before 'at' (for "2 of 3"). */
+long Ed_CountMatches(const unsigned char *pat, long at, long *before)
+{
+    long len = TB_Len(), p, n = 0;
+    *before = 0;
+    if (!pat[0]) return 0;
+    for (p = 0; p + pat[0] <= len; p++)
+        if (MatchAt(p, pat, len)) {
+            if (p < at) (*before)++;
+            n++;
+            p += pat[0] - 1;
+        }
+    return n;
+}
+
+void Ed_ReplaceSelection(const unsigned char *s)
+{
+    InsertText((const char *)s + 1, s[0], false);
+}
+
+/* Every match, in one edit (one Undo takes it back, one redraw): the
+   span from the first match to the last is rebuilt with the changes.
+   Returns how many, or -1 if there wasn't memory for it. */
+long Ed_ReplaceAll(const unsigned char *pat, const unsigned char *rep)
+{
+    long len = TB_Len(), first = -1, last = -1, p, n = 0, o = 0, size;
+    Ptr buf;
+    if (!pat[0] || gViewing) return 0;
+    for (p = 0; p + pat[0] <= len; p++)
+        if (MatchAt(p, pat, len)) {
+            if (first < 0) first = p;
+            last = p + pat[0];
+            n++;
+            p += pat[0] - 1;
+        }
+    if (!n) return 0;
+    size = (last - first) + n * ((long)rep[0] - pat[0]);
+    buf = NewPtr(size > 0 ? size : 1);
+    if (!buf) return -1;
+    for (p = first; p < last; ) {
+        if (MatchAt(p, pat, len)) {
+            BlockMove(rep + 1, buf + o, rep[0]);
+            o += rep[0];
+            p += pat[0];
+        } else
+            buf[o++] = (char)TB_Char(p++);
+    }
+    SetSel(first, last);
+    Edit(first, last - first, buf, o, false);
+    DisposePtr(buf);
+    return n;
+}
+
+/* ---- a past version shown in place, read only (History) ---------------
+   The live text is held aside, untouched, with its cursor, scroll and
+   Undo; the version takes the buffer; ending puts the live text back as
+   it was. Paragraphs of the version not found in the live text get a bar
+   in the margin. Saving ends the view first (document.c). */
+
+static unsigned long ParaHash(const char *t, long n)
+{
+    unsigned long h = 2166136261UL;
+    long i;
+    for (i = 0; i < n; i++) h = (h ^ (unsigned char)t[i]) * 16777619UL;
+    return h;
+}
+
+static int CmpHash(const void *a, const void *b)
+{
+    unsigned long x = *(const unsigned long *)a, y = *(const unsigned long *)b;
+    return x < y ? -1 : x > y;
+}
+
+static void HashLive(void)
+{
+    long i, s = 0, n = 1;
+    for (i = 0; i < gLiveLen; i++) if (gLive[i] == '\r') n++;
+    gLiveHash = (unsigned long *)NewPtr(n * sizeof(unsigned long));
+    gLiveHashN = 0;
+    if (!gLiveHash) return;
+    for (i = 0; i <= gLiveLen; i++)
+        if (i == gLiveLen || gLive[i] == '\r') {
+            gLiveHash[gLiveHashN++] = ParaHash(gLive + s, i - s);
+            s = i + 1;
+        }
+    qsort(gLiveHash, gLiveHashN, sizeof(unsigned long), CmpHash);
+}
+
+static void FindDiffs(void)              /* the viewed text, paragraph by paragraph */
+{
+    long len = TB_Len(), i, s = 0, n = 1, cap;
+    char buf[512];
+    if (gDiffPS) { DisposePtr((Ptr)gDiffPS); gDiffPS = 0; }
+    gDiffN = 0;
+    if (!gLiveHash) return;
+    for (i = 0; i < len; i++) if (TB_Char(i) == '\r') n++;
+    cap = n;
+    gDiffPS = (long *)NewPtr(cap * sizeof(long));
+    if (!gDiffPS) return;
+    for (i = 0; i <= len; i++)
+        if (i == len || TB_Char(i) == '\r') {
+            unsigned long h = 2166136261UL, key;
+            long q = s;
+            while (q < i) {              /* hash in pieces: no big copy */
+                long k = i - q < (long)sizeof buf ? i - q : (long)sizeof buf, j;
+                TB_Copy(q, k, buf);
+                for (j = 0; j < k; j++) h = (h ^ (unsigned char)buf[j]) * 16777619UL;
+                q += k;
+            }
+            key = h;
+            if (i > s && !bsearch(&key, gLiveHash, gLiveHashN, sizeof(unsigned long), CmpHash)
+                && gDiffN < cap)
+                gDiffPS[gDiffN++] = s;   /* in order: ready for ParaDiffers */
+            s = i + 1;
+        }
+}
+
+static void ShowText(const char *t, long n, long top)
+{
+    TB_Replace(0, TB_Len(), t, n);
+    MD_Invalidate();
+    LY_Rebuild();
+    gAnchor = gCaret = 0;
+    LY_SetCaret(0);
+    gTop = top < LY_Count() ? top : (LY_Count() > 0 ? LY_Count() - 1 : 0);
+    FindDiffs();
+    Ed_DrawAll();
+}
+
+Boolean Ed_Viewing(void) { return gViewing; }
+
+/* Show version text t (copied in) read only; the live text is kept. */
+Boolean Ed_ViewText(const char *t, long n)
+{
+    if (!gViewing) {
+        gLiveLen = TB_Len();
+        gLive = NewPtr(gLiveLen > 0 ? gLiveLen : 1);
+        if (!gLive) return false;
+        TB_Copy(0, gLiveLen, gLive);
+        gLiveTop = gTop; gLiveA = gAnchor; gLiveC = gCaret;
+        HashLive();
+        gViewing = true;
+    }
+    HideCaret();
+    ShowText(t, n, gTop);
+    return true;
+}
+
+void Ed_ViewEnd(void)
+{
+    if (!gViewing) return;
+    gViewing = false;
+    TB_Replace(0, TB_Len(), gLive, gLiveLen);
+    DisposePtr(gLive); gLive = 0;
+    if (gLiveHash) { DisposePtr((Ptr)gLiveHash); gLiveHash = 0; }
+    if (gDiffPS) { DisposePtr((Ptr)gDiffPS); gDiffPS = 0; }
+    gDiffN = 0;
+    MD_Invalidate();
+    LY_Rebuild();
+    gAnchor = gLiveA; gCaret = gLiveC;
+    LY_SetCaret(gCaret);
+    gTop = gLiveTop;
+    Ed_DrawAll();
+}
+
+long Ed_ViewDiffs(void) { return gDiffN; }
 
 /* Does the text hold a TK (the drawer's dot)? */
 Boolean Ed_HasTK(void)

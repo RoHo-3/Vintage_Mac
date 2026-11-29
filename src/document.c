@@ -1,4 +1,5 @@
 #include "document.h"
+#include "findbar.h"
 #include "editor.h"
 #include "encoding.h"
 #include "textbuf.h"
@@ -300,11 +301,13 @@ static void FollowFirstLine(void)
 static Boolean WriteFile(void)
 {
     long n, max = Enc_MaxEncoded();
-    Ptr buf = NewPtr(max);
+    Ptr buf;
     short ref;
     OSErr err;
     FInfo fi;
 
+    if (Bar_IsViewing()) Bar_Close();    /* never save a past version over now */
+    buf = NewPtr(max);
     if (!buf) { SysBeep(1); return false; }
     FollowFirstLine();
     Chrome_SetSaveState(kSaveSaving);    /* dithered dot until the write ends */
@@ -429,6 +432,8 @@ Boolean Doc_Save(void)
 {
     unsigned char suggested[40];
     Boolean wasUntitled = !gHasFile;
+
+    if (Bar_IsViewing()) Bar_Close();    /* the live text back before saving */
 
     if (!gHasFile) {
         /* Autosave, quit, switching: named in place from the first line,
@@ -856,8 +861,8 @@ static Boolean OpenFile(const unsigned char *name, short vRef)
 void Doc_Idle(void)
 {
     unsigned long now;
-    if (Ed_ChangeWeight() == 0)
-        return;
+    if (Ed_ChangeWeight() == 0 || Bar_IsViewing())
+        return;                          /* (a past version shown: wait for now) */
     now = TickCount();
     if (now - Ed_LastEditTick() < kSaveTicks
         && now - Ed_FirstChangeTick() < kMaxAgeTicks)

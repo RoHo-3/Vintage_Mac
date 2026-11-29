@@ -7,6 +7,7 @@
 #include "app.h"
 #include "chrome.h"
 #include "links.h"
+#include "findbar.h"
 #include <Dialogs.h>
 
 /* Search words are what a writer might type instead of the name:
@@ -16,6 +17,14 @@ static const Command kCommands[] = {
     { cLibrary,     "Navigate", "Library\311",          "open files browse documents projects folder find file", "Cmd-O" },
     { cJumpFootnote,"Navigate", "Jump to Footnote",     "note mark back reference endnote go",        "" },
     { cFollowLink,  "Navigate", "Follow Link",          "open link go url page document cmd-click",   "" },
+    { cFind,        "Write",    "Find\311",             "search look for locate replace change word", "Cmd-F" },
+    { cFindAgain,   "Write",    "Find Again",           "next match search repeat",                   "Cmd-G" },
+    { cFindPrev,    "Write",    "Find Previous",        "back match search before",                   "Cmd-Shift-G" },
+    { cReplaceAll,  "Write",    "Replace All",          "change every all matches find swap",         "" },
+    { cVerOlder,    "Navigate", "Older Version",        "history step back earlier past",             "Cmd-<" },
+    { cVerNewer,    "Navigate", "Newer Version",        "history step forward later",                 "Cmd->" },
+    { cVerNow,      "Navigate", "Back to Now",          "history live current leave version",         "Esc" },
+    { cVerCopy,     "Navigate", "Open Version as a Copy", "history restore duplicate keep old",       "" },
     { cNextTK,      "Navigate", "Next TK",              "placeholder to come todo fill in later find mark xxx", "" },
     { cSections,    "Navigate", "Go to Section\311",    "headings outline jump contents toc chapter",  "" },
     { cNextSection, "Navigate", "Next Section",         "heading down forward jump chapter",           "" },
@@ -116,6 +125,10 @@ Boolean Cmd_Available(short id)
         return Chrome_GoalKind() != 0;
     case cHistory:
         return Doc_HasFile();
+    case cReplaceAll:
+        return Bar_IsOpen() && !Bar_IsViewing();
+    case cVerOlder: case cVerNewer: case cVerNow: case cVerCopy:
+        return Bar_IsViewing();
     case cTplArticle: case cTplBook: case cTplEssay:
     case cTplJournal: case cTplScript: case cTplStory:
         return Lib_HasTemplate(TemplateName(id));
@@ -234,6 +247,14 @@ void Cmd_Run(short id)
     case cPrevSection: Ed_JumpSection(-1); break;
     case cSections:    Drawer_OpenBlade('s'); break;
     case cHistory:     Drawer_OpenBlade('h'); break;
+    case cFind:        Bar_OpenFind(); break;
+    case cFindAgain:   Bar_Next(1); break;
+    case cFindPrev:    Bar_Next(-1); break;
+    case cReplaceAll:  Bar_Replace(true); break;
+    case cVerOlder:    Bar_Step(-1); break;
+    case cVerNewer:    Bar_Step(1); break;
+    case cVerNow:      Bar_Close(); break;
+    case cVerCopy:     Bar_OpenCopy(); break;
     case cLibrary:     Lib_Open(); break;
     case cNew:         Lib_OpenNew(); break;
     case cSave:        Doc_SaveCommand(); break;
