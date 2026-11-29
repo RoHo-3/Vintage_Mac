@@ -588,8 +588,9 @@ static void HandleEvent(EventRecord *ev)
                 if (ch == 0x1B) break;
             }
             if (Bar_Key(ev)) break;      /* the find bar's fields, Esc */
-            if ((ch >= 0x20 && ch != 0x7F) || ch == '\r' || ch == 0x03 || ch == '\t')
-                Chrome_CharTyped();      /* the session clock starts with writing */
+            if ((ch >= 0x20 && ch != 0x7F) || ch == '\r' || ch == 0x03 || ch == '\t'
+                || ch == 0x08 || ch == 0x7F)
+                Chrome_CharTyped(ch);    /* the session clock starts with writing */
             Ed_Key(ev);
         }
         break;
