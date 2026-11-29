@@ -103,34 +103,25 @@ links, the A2 Library with writing icons and Recent breadcrumbs, links
 between documents, History, Focus goals, footnotes, TK, Cuts, safe saves,
 and the typewriter app icon.
 
-## 0.06 alpha — find and revisit (GitHub milestone ".06 alpha")
+## 0.06 alpha — find and revisit (done, build 190)
 
-- **Find, Find Again and Replace** (Cmd-F, Cmd-G): built (committed,
-  build held): one two-row bar, Find… in the drawer. DESIGN.md.
-- **History, step-through in place:** built (committed, build held):
-  inverted strip, Find row, double dotted frame, changed-paragraph bar;
-  Cmd-< / Cmd->; select and copy back. DESIGN.md.
-- **About and Help:** built (committed, build held): About card with the
-  QR code to the Issues page; Help generated from the command table,
-  searchable, Cmd-?. DESIGN.md.
-- **Focus, stages B and C:** built: centred goal, filling line; at the
-  goal a bell, the roll to "Congratulations", and a celebration square.
-- **Celebrations:** built: engine, deck, Quiet switch, test-only gallery;
-  17 animations (the first three and Robert's 14 picks), judged one by
-  one in the gallery.
-- **Stats for Writers** (DCR): built: blade, row dot, totals, per-writing
-  totals, milestone table with the 1,000-word thank-you. Next:
-  per-writing milestones (lengths, TKs all filled, Book chapters).
-- **Next TK in the find bar** (TK mode): built.
-- **TK dot in the drawer** beside documents that still have a placeholder
-  (built: a small dot at the row's right end; the open document read from
-  memory, others from disk in 2 KB pieces, cached by modified date; the
-  first open of a big writing on a floppy is the cost to watch in 0.08).
-- **Scroll hairline** (built).
-- **Quality: keep or remove Rename** (below).
-- **Focus celebration, final design:** today a strip message and one
-  footer flash; settle what it looks like while staying quiet (no sound
-  by default).
+- **Find, Find Again, Replace** (Cmd-F, Cmd-G, Cmd-K Replace…), **History
+  step-through in place** (Cmd-< / Cmd->, select and copy back) and
+  **Help** (Cmd-?, searchable, from the command table) share the
+  **companion window**: a System 6 title bar with a close box, a panel of
+  labelled fields and push buttons, the page framed with a modal dialog's
+  border (185). **About** with the QR code to the Issues page.
+- **Focus goals, stages B and C:** centred goal, filling line, minutes
+  counting down, the word count keeping pace; at the goal the bell (the
+  Sound Driver, 189), the roll to "Congratulations", and a celebration.
+- **Celebrations:** engine, decks, Celebrations switch, test-only gallery
+  (stays open between plays); 17 animations, each judged in the gallery;
+  goal words without the number, six pairs in rotation.
+- **Stats for Writers:** totals that only grow, milestones reached (25 in
+  the table, the 1,000-word thank-you), your writings; bold headings.
+- **TK mode and the TK dot**, the **scroll hairline**, Shift-arrows and
+  TextEdit fields in the bar.
+- Carried to 0.07: per-writing milestones, the Rename decision.
 
 **The plan to v1.** 0.06 and 0.07 make the app ideation complete and
 draft-code complete, tested in the emulator. 0.08 is the one milestone
@@ -168,6 +159,13 @@ validates and adjusts.
   1-bit-friendly move, such as the blade closing as the title bar and
   frame draw in, or a zoom-rect outline like the Finder's opening a
   window, and keep it quick on an SE/30 (part of the native-look pass).
+- **Help: collapse the header** (Robert, 0.06 review): a triangle at the
+  top of Help folds away the text and QR code, leaving only the Search
+  row (Search, Next, Previous); the panel slides up so more of Help shows.
+  The state is remembered.
+- **Per-writing milestones** (from 0.06): story, novella and novel
+  lengths; all TKs filled; a Book's chapters started.
+- **Decide: keep or remove Rename** (from 0.06's quality pass).
 - **Help that answers "How do I…"** (Robert, 0.06 review): map everyday
   phrasings to topics and commands, so "how do I make something bold",
   "back up my files" or "create a new template" find the right Help line
