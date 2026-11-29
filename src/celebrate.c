@@ -35,6 +35,8 @@
 #include <Memory.h>
 #include <Resources.h>
 #include <Sound.h>
+#include <Files.h>
+#include <Devices.h>
 #include <OSUtils.h>
 #include <ToolUtils.h>
 
@@ -1015,6 +1017,30 @@ void Cel_Milestone(const unsigned char *title)
 
 void Cel_Play(short i)                   /* the Celebration Gallery */
 {
+    if (i == -3) {                       /* test: the Sound Driver, the way the */
+        static ParamBlockRec pb;         /* Plus's own ROM plays sound: free-form, */
+        static Ptr ff;                   /* asynchronous, no Sound Manager */
+        if (gChan) { SndDisposeChannel(gChan, true); gChan = NULL; }
+        if (pb.ioParam.ioResult > 0) return;          /* still ringing */
+        if (!ff && gDing) {              /* mode, rate, then the samples */
+            long n = 7718;               /* (snd 128: its sound header's length) */
+            ff = NewPtr(6 + n);
+            if (ff) {
+                ((short *)ff)[0] = 0;                         /* ffMode */
+                *(long *)(ff + 2) = 0x00008000L;              /* 11127 Hz: half of 22254 */
+                BlockMove(*gDing + 36, ff + 6, n);            /* after the 36-byte headers */
+            }
+        }
+        if (!ff) { gDingNote = 2; return; }
+        pb.ioParam.ioCompletion = NULL;
+        pb.ioParam.ioRefNum = -4;        /* the .Sound driver */
+        pb.ioParam.ioBuffer = ff;
+        pb.ioParam.ioReqCount = 6 + 7718;
+        pb.ioParam.ioPosMode = 0;
+        gDingErr = PBWriteAsync(&pb);
+        gDingNote = gDingErr == noErr ? 1 : 4;
+        return;
+    }
     if (i == -2) {                       /* test: the plain way, as the Sound */
         if (gChan) { SndDisposeChannel(gChan, true); gChan = NULL; }   /* control */
         if (gDing) {                     /* panel plays (never two channels) */
