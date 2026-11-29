@@ -192,6 +192,20 @@ rows, shortcuts and the palette all read from it, so they cannot drift.
 
 ### Find & Replace
 
+**As built in 185 (Robert's go on comps B-E, "Find and History as a
+window"):** the bar is a window's top. A System 6 title bar (six fine
+stripes, the title in a white gap in Chicago, a close box that closes as
+Esc does) names it: Find, Find and Replace, Find TKs, a version ("Nov 27
+16:24, 3 of 12") or Help. Under it, a panel of 24 px rows: labels with
+colons, the fields (square, text 3 px inside, as the Dialog Manager draws
+them), and Mac push buttons, inverted while pressed: Next (the default,
+ringed: Return) and Previous; Replace and Replace All on the second row;
+Older and Newer on a version. Cmd-F opens Find alone; Cmd-K Replace… adds
+the second row in place. While the bar is open the page is framed with a
+modal dialog's border (thin outer line, 2 px gap, 3 px inner line, dimmed
+outside), and the word count, clock and save dot stay hidden. The notes
+below are the earlier design; where they differ, this paragraph holds.
+
 Built for 0.06 (sketch: `docs/sketches/Find and History (0.06).png`). A bar
 across the top of the page, not a drawer blade: the page stays in view and
 nothing covers the writing. Opened by **Cmd-F**, Cmd-K › Find…, or
