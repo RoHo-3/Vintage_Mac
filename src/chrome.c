@@ -215,7 +215,7 @@ void Chrome_PastedText(const char *t, long n)
    word being typed right now is in this count already). */
 static void Recount(void)
 {
-    Recount();
+    gWords = CountWords();
     gLive = 0;
     gLiveOK = true;
     gPartCounted = gInWord;
