@@ -142,7 +142,14 @@ validates and adjusts.
   jumps, links that survive a rename (resolve by name inside the app).
 - **Web links through FrogFind:** the code and its setting (wrap
   `http://frogfind.com/read.php?a=<url>` at click time, files keep the
-  plain link); Robert's look on real hardware is in 0.08.
+  plain link); Robert's look on real hardware is in 0.08. **Under review
+  (Nov 29):** a one-pager, "Web links on an old Mac: FrogFind or a QR
+  code?", recommends a QR card for web links instead (works on System
+  6, no network, keeps the page) and FrogFind as a v.next option.
+  Robert to decide.
+- **Links: Back** (Cmd-[) along followed links: **built (198)**.
+- **Fix the links host test:** `./a%2` (a broken % escape) fails, and
+  did before 198.
 - **Image placeholders** and an Insert Image command.
 - **Smart typography** (curly quotes, em dash, ellipsis as you type; off
   by default, as it changes the Markdown source): **built (196)**,
