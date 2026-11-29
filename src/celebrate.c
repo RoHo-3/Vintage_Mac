@@ -849,10 +849,12 @@ static void MakeBell(void)
 
 static ParamBlockRec gBellPB;            /* in use until the bell has rung */
 
-/* Quitting: the driver mustn't go on reading the bell from freed memory. */
+/* Quitting: the driver mustn't go on reading the bell from freed memory,
+   so a bell still ringing finishes first (0.7 s at most). */
 void Cel_Quit(void)
 {
-    if (gBellPB.ioParam.ioResult > 0) KillIO(-4);
+    unsigned long t = TickCount();
+    while (gBellPB.ioParam.ioResult > 0 && TickCount() - t < 90) ;
 }
 
 static void Ding(Boolean mayWait)
