@@ -40,7 +40,7 @@ static short gY;                         /* top of the panel being drawn: 0, or 
 enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus, kStats, kGallery };
 enum { aNone, aPush, aOpenDoc, aJump, aLibrary, aQuit,
        aFont, aSize, aMarks, aWords, aClock, aNewDoc, aMoveLib, aBackup, aNewFolder,
-       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout, aCelQuiet, aCelPlay,
+       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout, aCelQuiet, aCelPlay, aSmart,
        aInfo };                          /* shown, not greyed, does nothing */
 
 typedef struct {
@@ -546,6 +546,7 @@ static void BuildRows(void)
         r = AddRow("Word count", aWords, 0);    r->check = 1; r->checked = gWords;
         r = AddRow("Session clock", aClock, 0); r->check = 1; r->checked = gClock;
         r = AddRow("Celebrations", aCelQuiet, 0); r->check = 1; r->checked = !Cel_Quiet();
+        r = AddRow("Smart quotes and dashes", aSmart, 0); r->check = 1; r->checked = Ed_Smart();
         r = AddRow("", aNone, 0); r->sep = 1;
         AddRow("Library", aNone, 0);
         r = AddRow("Move Library\311", aMoveLib, 0);
@@ -944,6 +945,16 @@ static void Activate(short i)
     case aHelp:
         Drawer_Close();
         Bar_Help();
+        break;
+    case aSmart:                         /* curly quotes, em dashes: as typed */
+        {   static Prefs p;
+            Ed_SetSmart(!Ed_Smart());
+            Prefs_Load(&p);
+            p.smartType = Ed_Smart() ? 1 : 0;
+            Prefs_Save(&p);
+        }
+        r->checked = Ed_Smart();
+        Drawer_Draw();
         break;
     case aCelQuiet:
         Cel_SetQuiet(!Cel_Quiet());

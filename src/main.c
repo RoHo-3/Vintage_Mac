@@ -707,6 +707,7 @@ int main(void)
         if (p.bodySize > 0)
             Ed_SetFontChoice(p.fontID, p.bodySize);
         Chrome_SetStatusParts(!(p.hide & 1), !(p.hide & 2));
+        Ed_SetSmart(p.smartType != 0);
     }
     Doc_Init();
     Lib_Init(gWindow);

@@ -1584,6 +1584,74 @@ static long VerticalMove(long lines)
     return PrefixEnd(PosAt(&li, gGoalX));
 }
 
+/* ---- smart typography (Settings; off by default: it changes the
+   Markdown source) ---------------------------------------------------- */
+
+static Boolean gSmart;
+
+void    Ed_SetSmart(Boolean on) { gSmart = on; }
+Boolean Ed_Smart(void) { return gSmart; }
+
+/* In code (a ``` block, its fence, or a `span` open before the caret)
+   characters stay as typed. */
+static Boolean InCode(void)
+{
+    long ps = MD_ParaStart(gCaret), pe = MD_ParaEnd(gCaret), k, ticks = 0;
+    short lvl;
+    unsigned char b;
+    MD_Parse(ps, pe, false, &lvl);
+    b = MD_Block();
+    if (MD_KIND(b) == MD_CODELINE || MD_KIND(b) == MD_FENCE) return true;
+    for (k = ps; k < gCaret; k++) if (TB_Char(k) == '`') ticks++;
+    return (ticks & 1) != 0;             /* inside an open `span` */
+}
+
+/* Typed ch, the smart way: curly quotes and apostrophes, -- to an em
+   dash, ... to an ellipsis (MacRoman). True if it was handled. */
+static Boolean Smarten(char ch)
+{
+    long ps = MD_ParaStart(gCaret);
+    unsigned char prev = gCaret > ps ? TB_Char(gCaret - 1) : ' ';
+    unsigned char prev2 = gCaret - 1 > ps ? TB_Char(gCaret - 2) : ' ';
+    Boolean opening = prev == ' ' || prev == '\t' || prev == '(' || prev == '['
+                   || prev == '\r' || gCaret == ps || prev == 0xD1 || prev == 0xD2
+                   || prev == 0xD4;
+    char c;
+    if (ch != '"' && ch != '\'' && ch != '-' && ch != '.') return false;
+    if (InCode()) return false;
+    switch (ch) {
+    case '"':
+        c = (char)(opening ? 0xD2 : 0xD3);           /* \u201C \u201D */
+        InsertText(&c, 1, true);
+        return true;
+    case '\'':
+        c = (char)(opening ? 0xD4 : 0xD5);           /* \u2018 \u2019 (apostrophe) */
+        InsertText(&c, 1, true);
+        return true;
+    case '-':                            /* "--" to an em dash, but not at the
+                                            line's start ("---" is a rule) */
+        if (prev == '-' && prev2 != '-' && gCaret - 1 > ps) {
+            InsertText(&ch, 1, true);    /* typed as typed, then the swap as its
+                                            own step: Undo gives back "--" */
+            c = (char)0xD1;
+            gTyping = false;
+            Edit(gCaret - 2, 2, &c, 1, false);
+            return true;
+        }
+        return false;
+    case '.':                            /* "..." to an ellipsis */
+        if (prev == '.' && prev2 == '.' && gCaret - 2 >= ps) {
+            InsertText(&ch, 1, true);    /* likewise: Undo gives back "..." */
+            c = (char)0xC9;
+            gTyping = false;
+            Edit(gCaret - 3, 3, &c, 1, false);
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
 void Ed_Key(EventRecord *ev)
 {
     unsigned char c = ev->message & charCodeMask;
@@ -1712,6 +1780,7 @@ void Ed_Key(EventRecord *ev)
                     return;
                 }
             }
+            if (!HasSel() && gSmart && Smarten(ch)) return;
             InsertText(&ch, 1, true);
         }
         return;

@@ -115,6 +115,8 @@ typedef struct {
     long       stFootnotes;               /* footnotes added */
     /* findbar.c: Help's header folded away (0.07) */
     unsigned char helpFolded, helpPad;
+    /* editor.c: smart quotes and dashes as you type (0.07; off by default) */
+    unsigned char smartType, smartPad;
 } Prefs;
 
 Boolean Prefs_Exist(void);           /* false on the very first launch */
