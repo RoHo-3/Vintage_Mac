@@ -202,6 +202,16 @@ rows, shortcuts and the palette all read from it, so they cannot drift.
 | View | Text size 10 / 12 px · Show/hide session clock · Show/hide word count |
 | App | About Mac MD Write · Quit |
 
+### Smart typography (0.07, built 196)
+
+Settings › **Smart quotes and dashes**, off by default (it changes the
+Markdown source). While on: straight quotes curl (opening after a space,
+a line's start, ( [ or another opening quote; closing otherwise; ' after
+a letter is an apostrophe), -- becomes an em dash (not at a line's start,
+where --- is a rule), ... an ellipsis. Never inside code (a fenced block,
+its fence, an open backtick span). The swap is its own Undo step: Undo
+gives back the plain characters.
+
 ### Find & Replace
 
 **As built in 185 (Robert's go on comps B-E, "Find and History as a

@@ -145,7 +145,9 @@ validates and adjusts.
   plain link); Robert's look on real hardware is in 0.08.
 - **Image placeholders** and an Insert Image command.
 - **Smart typography** (curly quotes, em dash, ellipsis as you type; off
-  by default, as it changes the Markdown source).
+  by default, as it changes the Markdown source): **built (196)**,
+  Settings › Smart quotes and dashes; never in code; Undo gives back the
+  plain characters.
 - **Decide the first-line naming rule** (see Polish below).
 - **Find existing .md files** (migration), if it makes v1.
 - **Native-look pass on the top-bar screens** (Robert, 0.06 review):
@@ -170,7 +172,7 @@ validates and adjusts.
 - **Help: collapse the header** (Robert, 0.06 review): a triangle at the
   top of Help folds away the text and QR code, leaving only the Search
   row (Search, Next, Previous); the panel slides up so more of Help shows.
-  The state is remembered.
+  The state is remembered. **Built (192).**
 - **Per-writing milestones** (from 0.06): story, novella and novel
   lengths; all TKs filled; a Book's chapters started.
 - **Decide: keep or remove Rename** (from 0.06's quality pass).
