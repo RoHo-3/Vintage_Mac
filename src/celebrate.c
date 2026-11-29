@@ -176,10 +176,292 @@ static void A_Confetti(short f)
     if (f >= 8) Words(44);
 }
 
+/* ---- the fourteen added for 0.06 (Robert's picks) --------------------- */
+
+static void Poly4(short x1, short y1, short x2, short y2, short x3, short y3,
+                  short x4, short y4, Boolean fill)
+{
+    PolyHandle p = OpenPoly();
+    MoveTo(x1, y1); LineTo(x2, y2); LineTo(x3, y3); LineTo(x4, y4); LineTo(x1, y1);
+    ClosePoly();
+    if (fill) PaintPoly(p); else FramePoly(p);
+    KillPoly(p);
+}
+
+static void Star(short x, short y)       /* a small twinkle */
+{
+    MoveTo(x - 2, y); LineTo(x + 2, y);
+    MoveTo(x, y - 2); LineTo(x, y + 2);
+}
+
+/* a gentle arc: 0..20 -> 0, rising to 1000 at 10, back to 0 (x1000) */
+static short Arc(short f)
+{
+    static const short k[21] = { 0, 190, 360, 510, 640, 750, 840, 910, 960, 990,
+                                 1000, 990, 960, 910, 840, 750, 640, 510, 360, 190, 0 };
+    return k[f < 0 ? 0 : f > 20 ? 20 : f];
+}
+
+/* Carriage return: the carriage slides across, then the bell swings. */
+static void A_Carriage(short f)
+{
+    short x = f < 12 ? 8 + f * 4 : 8;    /* slides right, then snaps back */
+    Rect r;
+    Icon32(kTypewriter, 32, 54);
+    SetRect(&r, x, 46, x + 44, 52); FrameRect(&r);
+    MoveTo(x - 4, 49); LineTo(x, 49);    /* the return lever */
+    if (f >= 12) {                       /* the bell, swinging */
+        short sw = (f & 1) ? 3 : -3;
+        SetRect(&r, 74, 14, 86, 24); FrameOval(&r);
+        MoveTo(80, 24); LineTo(80 + sw, 30);
+        if (f < 16) { MoveTo(70, 12); LineTo(66, 8); MoveTo(90, 12); LineTo(94, 8); }
+        Words(10);
+    }
+}
+
+/* Typebars swing up one at a time and stamp D O N E. */
+static void A_Typebars(short f)
+{
+    static const char kW[4] = { 'D', 'O', 'N', 'E' };
+    short i;
+    TextFont(3); TextSize(14); TextFace(bold);
+    for (i = 0; i < 4; i++) {
+        short at = 2 + i * 4, x = 16 + i * 18;
+        if (f >= at && f < at + 2) { MoveTo(48, 86); LineTo(x + 5, 34); }   /* the bar */
+        if (f >= at + 1) { MoveTo(x, 40); DrawChar(kW[i]); }
+    }
+    TextFace(0);
+    MoveTo(20, 86); LineTo(76, 86);      /* the basket */
+    if (f >= 19) Words(64);
+}
+
+/* A page folds itself into a plane and loops away, a dotted trail behind. */
+static void A_Plane(short f)
+{
+    Rect r;
+    if (f < 5) {                         /* folding: the page narrows to a dart */
+        short w = 30 - f * 5;
+        SetRect(&r, 48 - w / 2, 40, 48 + w / 2 + 6, 70); FrameRect(&r);
+        MoveTo(48, 40); LineTo(48, 70);
+    } else {
+        short k, x = 6 + (f - 5) * 6, y = 60 - Arc((f - 5) * 2) / 30;
+        for (k = 5; k < f; k++)          /* the trail */
+            Dot(10 + (k - 5) * 6, 64 - Arc((k - 5) * 2) / 30);
+        Poly4(x, y, x - 12, y - 5, x - 8, y, x - 12, y + 4, false);
+        MoveTo(x - 8, y); LineTo(x, y);
+    }
+    if (f >= 14) Words(12);
+}
+
+/* A lighthouse in the dark sweeps its beam three times; the words show. */
+static void A_Lighthouse(short f)
+{
+    Rect r;
+    short a = (f % 8), tip = 26;
+    PaintRect(&qd.thePort->portRect);    /* night */
+    Poly4(12, 88, 20, 88, 19, tip + 8, 13, tip + 8, false);
+    PenMode(patBic);                     /* white on black */
+    Poly4(12, 88, 20, 88, 19, tip + 8, 13, tip + 8, true);
+    SetRect(&r, 12, tip, 21, tip + 8); PaintRect(&r);
+    /* the beam: a white wedge sweeping left to right */
+    if (f < 18) Poly4(16, tip + 4, 30 + a * 8, 4, 50 + a * 8, 4, 16, tip + 4, true);
+    PenNormal();
+    SetRect(&r, 13, tip + 1, 20, tip + 7); PaintRect(&r);   /* the lamp room */
+    if (f >= 16) Words(52);
+}
+
+/* Loose pages stack, a cover closes over them, a little thump. */
+static void A_Book(short f)
+{
+    Rect r;
+    short k, n = f < 8 ? f : 8;
+    for (k = 0; k < n; k++) {            /* the stack builds */
+        SetRect(&r, 26 + (k & 1), 72 - k * 2, 66 + (k & 1), 76 - k * 2);
+        EraseRect(&r); FrameRect(&r);
+    }
+    if (f >= 9 && f < 15) {              /* the cover swings down */
+        short h = 40 - (f - 9) * 7;
+        Poly4(26, 58, 66, 58, 66 + h / 4, 58 - h, 26 + h / 4, 58 - h, false);
+    }
+    if (f >= 15) {                       /* closed */
+        SetRect(&r, 24, 52, 70, 60); PaintRect(&r);
+        SetRect(&r, 24, 52, 28, 76); PaintRect(&r);
+        if (f < 18) { MoveTo(18, 70); LineTo(14, 70); MoveTo(76, 70); LineTo(80, 70); }
+        Words(14);
+    }
+}
+
+/* A quill signs a looping flourish. */
+static void A_Quill(short f)
+{
+    static const signed char kX[20] = { 10,16,22,28,32,30,26,28,36,44,50,52,48,46,54,62,70,76,80,86 };
+    static const signed char kY[20] = { 70,66,64,66,72,78,72,64,62,66,72,78,72,64,62,66,72,74,70,66 };
+    short k, n = f < 20 ? f : 19;
+    Rect r;
+    MoveTo(kX[0], kY[0]);
+    for (k = 1; k <= n; k++) LineTo(kX[k], kY[k]);
+    /* the quill at the pen's point: a shaft and a feather */
+    MoveTo(kX[n], kY[n]); LineTo(kX[n] + 14, kY[n] - 24);
+    SetRect(&r, kX[n] + 8, kY[n] - 30, kX[n] + 18, kY[n] - 14); FrameOval(&r);
+    if (f >= 14) Words(18);
+}
+
+/* A drop falls into an inkwell and splashes up into stars. */
+static void A_Ink(short f)
+{
+    Rect r;
+    short k;
+    SetRect(&r, 36, 72, 60, 88); FrameRect(&r);       /* the well */
+    SetRect(&r, 40, 66, 56, 74); FrameOval(&r);
+    if (f < 7) { SetRect(&r, 46, 8 + f * 8, 50, 13 + f * 8); PaintOval(&r); }
+    else if (f < 10) for (k = 0; k < 6; k++) Dot(40 + k * 3, 64 - (f - 7) * 3 - (k & 1) * 2);
+    else for (k = 0; k < 5; k++)
+        Star(20 + k * 14, 60 - (f - 10) * 4 - (k % 3) * 6);
+    if (f >= 14) Words(14);
+}
+
+/* Stars appear one by one and join into a check mark. */
+static void A_Stars(short f)
+{
+    static const signed char kX[7] = { 16, 26, 36, 50, 62, 74, 84 };
+    static const signed char kY[7] = { 46, 56, 66, 54, 40, 26, 14 };
+    short k, n = f / 2 + 1;
+    if (n > 7) n = 7;
+    for (k = 0; k < n; k++) {
+        Star(kX[k], kY[k]);
+        if ((f + k) % 3 == 0) Dot(kX[k] + 3, kY[k] - 3);      /* twinkle */
+    }
+    if (f >= 14) {
+        PenPat(&qd.gray);
+        MoveTo(kX[0], kY[0]);
+        for (k = 1; k < 7; k++) LineTo(kX[k], kY[k]);
+        PenNormal();
+    }
+    if (f >= 15) Words(80);
+}
+
+/* A crumpled page arcs into a wastebasket. Swish. */
+static void A_Shot(short f)
+{
+    Rect r;
+    Poly4(66, 64, 88, 64, 85, 90, 69, 90, false);            /* the basket */
+    MoveTo(71, 70); LineTo(72, 88); MoveTo(77, 70); LineTo(77, 88); MoveTo(83, 70); LineTo(82, 88);
+    if (f < 13) {
+        short x = 8 + f * 5, y = 70 - Arc(f * 20 / 13) / 18;
+        SetRect(&r, x - 4, y - 4, x + 4, y + 4); FrameOval(&r);
+        MoveTo(x - 2, y - 1); LineTo(x + 2, y + 1);           /* creases */
+    } else if (f < 16) {
+        MoveTo(62, 60); LineTo(58, 56); MoveTo(92, 60); LineTo(95, 56);   /* swish */
+    }
+    if (f >= 14) Words(16);
+}
+
+/* A small rocket lifts off on a dotted trail. */
+static void A_Rocket(short f)
+{
+    short y = 70 - (f * f) / 6, k;
+    Rect r;
+    if (y > -24) {
+        Poly4(48, y - 14, 53, y - 6, 53, y + 10, 43, y + 10, false);
+        Poly4(48, y - 14, 43, y - 6, 43, y + 10, 43, y + 10, false);
+        MoveTo(43, y + 10); LineTo(39, y + 14); MoveTo(53, y + 10); LineTo(57, y + 14);
+        SetRect(&r, 46, y - 2, 50, y + 2); FrameOval(&r);
+        for (k = y + 16; k < 92; k += 4) Dot(48 + ((k / 4) & 1), k);
+    }
+    MoveTo(30, 92); LineTo(66, 92);
+    if (f >= 12) Words(40);
+}
+
+/* A paper crane flaps twice and glides across. */
+static void A_Crane(short f)
+{
+    short x = 4 + f * 4, y = 46 - (f % 6 == 0 ? 2 : 0);
+    Boolean up = (f / 2) % 2 == 0 && f < 12;
+    Poly4(x, y, x + 14, y - 2, x + 22, y + 4, x + 8, y + 6, false);      /* body */
+    MoveTo(x + 22, y + 4); LineTo(x + 28, y - 4);                         /* neck */
+    MoveTo(x, y); LineTo(x - 4, y - 6);                                   /* tail */
+    if (up) Poly4(x + 8, y, x + 12, y - 16, x + 18, y - 14, x + 14, y, false);
+    else Poly4(x + 8, y + 4, x + 12, y + 18, x + 18, y + 16, x + 14, y + 4, false);
+    if (f >= 12) Words(80);
+}
+
+/* A ribbon banner unrolls from the middle, the words on it. */
+static void A_Banner(short f)
+{
+    short w = f < 10 ? f * 4 : 40;
+    Rect r;
+    SetRect(&r, 48 - w, 38, 48 + w, 60); FrameRect(&r);
+    Poly4(48 - w, 44, 48 - w - 10, 44, 48 - w - 6, 52, 48 - w - 10, 60, false);
+    Poly4(48 + w, 44, 48 + w + 10, 44, 48 + w + 6, 52, 48 + w + 10, 60, false);
+    if (f >= 10) Words(48);
+}
+
+/* A walker climbs to the peak and plants a flag. */
+static void A_Summit(short f)
+{
+    short k, x, y;
+    Poly4(6, 90, 50, 20, 94, 90, 6, 90, false);              /* the mountain */
+    for (k = 0; k < 3; k++) { MoveTo(42 + k * 6, 30 + k * 4); LineTo(46 + k * 6, 30 + k * 4); }
+    if (f <= 10) { x = 14 + f * 34 / 10; y = 78 - f * 54 / 10; }
+    else { x = 46; y = 24; }
+    MoveTo(x, y - 10); LineTo(x, y - 3);                     /* the walker */
+    MoveTo(x, y - 3); LineTo(x - 2, y); MoveTo(x, y - 3); LineTo(x + 2, y);
+    MoveTo(x - 3, y - 8); LineTo(x + 3, y - 8);
+    if (f >= 11) {
+        short top = 22 - (f - 11 > 4 ? 4 : f - 11) * 3;     /* the pole rises */
+        MoveTo(52, 22); LineTo(52, top);
+        if (f >= 15) {
+            if (f & 1) Poly4(52, top, 64, top + 3, 52, top + 6, 52, top + 6, true);
+            else Poly4(52, top, 62, top + 1, 64, top + 5, 52, top + 6, true);
+        }
+    }
+    if (f >= 15) Words(70);
+}
+
+/* Snow swirls round a little house in a globe, then settles. */
+static void A_Globe(short f)
+{
+    static const signed char kA[10] = { 0, 3, 6, 9, 1, 4, 7, 10, 2, 8 };
+    static const signed char kR[10] = { 22, 14, 26, 18, 10, 24, 16, 20, 12, 25 };
+    Rect r;
+    short k;
+    SetRect(&r, 18, 6, 78, 66); FrameOval(&r);
+    SetRect(&r, 26, 64, 70, 72); FrameRect(&r);              /* the base */
+    Poly4(40, 50, 56, 50, 56, 60, 40, 60, false);            /* the house */
+    Poly4(38, 50, 48, 42, 58, 50, 38, 50, false);
+    for (k = 0; k < 10; k++) {
+        short d = (kA[k] + f) % 12, x, y;
+        if (f < 12) {
+            x = 48 + kCos[d] * kR[k] / 100;
+            y = 36 + kSin[d] * kR[k] / 100;
+        } else {
+            x = 48 + kCos[kA[k]] * kR[k] / 100;
+            y = 36 + kSin[kA[k]] * kR[k] / 100 + (f - 12) * 2;
+            if (y > 60) y = 60;
+        }
+        Dot(x, y);
+    }
+    if (f >= 14) Words(80);
+}
+
 static const Anim kAnims[] = {
     { "Paper out of the typewriter", 20, 7, kGoal,              A_Paper },
     { "Fireworks",                   22, 7, kGoal | kMilestone, A_Fireworks },
     { "Confetti of pages",           20, 7, kGoal,              A_Confetti },
+    { "Carriage return",             20, 7, kGoal,              A_Carriage },
+    { "Typebars strike DONE",        22, 7, kGoal,              A_Typebars },
+    { "Paper airplane",              20, 7, kGoal,              A_Plane },
+    { "Lighthouse",                  22, 7, kGoal | kMilestone, A_Lighthouse },
+    { "Pages become a book",         20, 7, kGoal,              A_Book },
+    { "Quill flourish",              20, 7, kGoal,              A_Quill },
+    { "Ink stars",                   20, 7, kGoal,              A_Ink },
+    { "Constellation",               20, 7, kGoal | kMilestone, A_Stars },
+    { "Crumpled-paper shot",         20, 7, kGoal,              A_Shot },
+    { "Rocket",                      22, 7, kGoal | kMilestone, A_Rocket },
+    { "Paper crane",                 20, 7, kGoal,              A_Crane },
+    { "Ribbon banner",               18, 7, kGoal | kMilestone, A_Banner },
+    { "Summit flag",                 22, 7, kGoal | kMilestone, A_Summit },
+    { "Snow globe",                  22, 7, kGoal,              A_Globe },
 };
 #define kAnimN ((short)(sizeof kAnims / sizeof kAnims[0]))
 

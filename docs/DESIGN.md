@@ -421,9 +421,14 @@ Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
   `snd ` 128).
 - **Variety:** the animations are one table; goals deal from a shuffled
   deck of the goal animations (no repeat until all have played; the deck
-  is kept between launches), milestones from their own deck. Built:
-  *Paper out of the typewriter*, *Fireworks* (also for milestones),
-  *Confetti of pages*. Up to 20 more proposed, to be chosen down to 14.
+  is kept between launches), milestones from their own deck. **Built (17):**
+  Paper out of the typewriter, Fireworks, Confetti of pages, Carriage
+  return, Typebars strike DONE, Paper airplane, Lighthouse, Pages become a
+  book, Quill flourish, Ink stars, Constellation, Crumpled-paper shot,
+  Rocket, Paper crane, Ribbon banner, Summit flag, Snow globe. All take
+  part for goals; Fireworks, Lighthouse, Constellation, Rocket, Ribbon
+  banner and Summit flag also for milestones. (Not chosen: hourglass, tea
+  break, falling leaves, balloons, letter dominoes, sunrise.)
 - **Settings › Celebrations** (a checkbox): off is Quiet: no bell, no
   square; the footer still says the goal was met.
 - **Celebration Gallery** (Cmd-K), test builds only, behind

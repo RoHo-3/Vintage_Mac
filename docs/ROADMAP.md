@@ -116,8 +116,8 @@ and the typewriter app icon.
 - **Focus, stages B and C:** built: centred goal, filling line; at the
   goal a bell, the roll to "Congratulations", and a celebration square.
 - **Celebrations:** built: engine, deck, Quiet switch, test-only gallery;
-  three animations (paper, fireworks, confetti). Next: Robert winnows the
-  20 proposals to 14 more, built in this milestone.
+  17 animations (the first three and Robert's 14 picks), judged one by
+  one in the gallery.
 - **Stats for Writers** (DCR): built: blade, row dot, totals, per-writing
   totals, milestone table with the 1,000-word thank-you. Next:
   per-writing milestones (lengths, TKs all filled, Book chapters).
