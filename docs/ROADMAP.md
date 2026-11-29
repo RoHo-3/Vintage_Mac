@@ -178,6 +178,15 @@ Today:
 - **Tables:** post-v1 unless decided otherwise (hard on a 512-pixel,
   1-bit screen).
 - Template guides (P2), from Polish below.
+- **How to give feedback (Robert provides the "how to").** The Stats for
+  Writers thank-you asks for feedback, but a vintage Mac can't open a web
+  page or a mailto: link. Options to choose from: show a short address to
+  type on a modern machine (an email address, or a short URL such as the
+  repository's Issues page); a QR code drawn in the blade (1-bit is ideal
+  for it, and a phone camera reads it off the Mac's screen; the bitmap is
+  made once at build time, so the Mac does no work); a "Feedback" document
+  in the Product Guide folder with a few prompts, written on the Mac and
+  carried over later (floppy, BlueSCSI Wi-Fi). These combine well.
 
 ## Before 0.05: quality pass
 
