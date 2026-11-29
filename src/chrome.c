@@ -226,7 +226,16 @@ static void Recount(void)
 static long LiveWords(void)
 {
     if (gWords >= 0) return gWords;
-    return gLastCount + (gLiveOK ? gLive : 0);
+    return gLastCount + gLive;           /* (unsure: held steady, not dropped) */
+}
+
+/* A keystroke that doesn't continue the run being typed (a selection
+   replaced, the caret moved, Delete): the tally can't be trusted until
+   the next full count. It holds its value; no goal is met on it. */
+void Chrome_TallyUnsure(void)
+{
+    gLiveOK = false;
+    gInWord = false;
 }
 
 static void Credit(void)
@@ -255,6 +264,8 @@ static long GoalDone(void)
         return (long)((TickCount() - gGoalStart) / 3600);
     if (gWords < 0 && !Typing()) Recount();
     d = gGoalPrior + LiveWords() - gGoalBase;   /* typing: keeps pace */
+    if (gWords < 0 && !gLiveOK && d >= gGoalTarget)
+        d = gGoalTarget - 1;             /* unsure: met only on a full count */
     last = d < 0 ? 0 : d;
     return last;
 }
@@ -509,8 +520,7 @@ void Chrome_CharTyped(unsigned char ch)
 {
     Boolean w;
     if (ch == 0x08 || ch == 0x7F) {      /* Delete: the tally waits for a count */
-        gLiveOK = false;
-        gInWord = false;
+        Chrome_TallyUnsure();
         return;                          /* (and doesn't start the clock) */
     }
     w = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
@@ -519,7 +529,13 @@ void Chrome_CharTyped(unsigned char ch)
     else if (gInWord) {                  /* a word just finished */
         gInWord = false;
         if (gPartCounted) gPartCounted = false;   /* already in the count */
-        else gLive++;
+        else {
+            gLive++;
+            if (gShown && !gHold && gWin) {      /* show it now, not at the */
+                SetPort(gWin);                   /* next tick of the clock */
+                DrawStatus();
+            }
+        }
     }
     if (gClockStart == 0)
         gClockStart = TickCount();

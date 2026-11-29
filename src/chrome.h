@@ -18,7 +18,8 @@ void Chrome_Init(WindowPtr w);
 void Chrome_Draw(void);                 /* redraw if shown (update events) */
 void Chrome_Idle(void);                 /* show on pause / mouse move, tick clock */
 void Chrome_KeyPressed(void);           /* hide */
-void Chrome_CharTyped(unsigned char ch);            /* first typed character starts the clock */
+void Chrome_CharTyped(unsigned char ch);
+void Chrome_TallyUnsure(void);          /* an edit off the typing run */            /* first typed character starts the clock */
 void Chrome_Hold(Boolean hold);
 void    Chrome_SetStatusParts(Boolean words, Boolean clock);   /* Settings */
 const unsigned char *Chrome_Title(void);   /* the document's name, without .md */

@@ -589,8 +589,18 @@ static void HandleEvent(EventRecord *ev)
             }
             if (Bar_Key(ev)) break;      /* the find bar's fields, Esc */
             if ((ch >= 0x20 && ch != 0x7F) || ch == '\r' || ch == 0x03 || ch == '\t'
-                || ch == 0x08 || ch == 0x7F)
+                || ch == 0x08 || ch == 0x7F) {
+                static long expect = -1; /* where the typing run's caret should be */
+                long a, b;
+                Ed_SelRange(&a, &b);
+                if (a != b || a != expect)
+                    Chrome_TallyUnsure();   /* a selection replaced, the caret moved */
                 Chrome_CharTyped(ch);    /* the session clock starts with writing */
+                Ed_Key(ev);
+                Ed_SelRange(&a, &b);
+                expect = a;
+                break;
+            }
             Ed_Key(ev);
         }
         break;

@@ -1015,6 +1015,15 @@ void Cel_Milestone(const unsigned char *title)
 
 void Cel_Play(short i)                   /* the Celebration Gallery */
 {
+    if (i == -2) {                       /* test: the plain way, as the Sound */
+        if (gChan) { SndDisposeChannel(gChan, true); gChan = NULL; }   /* control */
+        if (gDing) {                     /* panel plays (never two channels) */
+            HLock(gDing);
+            gDingErr = SndPlay(NULL, (void *)gDing, false);
+            gDingNote = gDingErr == noErr ? 1 : 4;
+        }
+        return;
+    }
     if (i < 0) { Ding(true); return; }       /* "Bell only": the sound on its own */
     GoalWords();
     Start(i);                            /* silent: picture and sound apart */
