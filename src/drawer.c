@@ -324,7 +324,7 @@ static void Commas(long v, unsigned char *s)
     }
 }
 
-static void Duration(long secs, unsigned char *s)
+static void TimeText(long secs, unsigned char *s)
 {
     Str31 n;
     s[0] = 0;
@@ -336,11 +336,11 @@ static void Duration(long secs, unsigned char *s)
     CStrCat(s, " min");
 }
 
-static void Stat(const char *label, long v, Boolean time)
+static void StatRow(const char *label, long v, Boolean time)
 {
     Row *r = AddRow(label, aInfo, 0);    /* a value row, not a heading */
     if (!r) return;
-    if (time) Duration(v, r->value); else Commas(v, r->value);
+    if (time) TimeText(v, r->value); else Commas(v, r->value);
 }
 
 /* A long note, wrapped into rows the blade's width. */
@@ -381,15 +381,15 @@ static void BuildStats(void)
             r = AddRow("", aNone, 0); if (r) r->sep = 1;
         }
     AddRow("All writing", aNone, 0);
-    Stat("New words", p->stWords, false);
-    Stat("Time writing", p->stSecs, true);
-    Stat("Days written on", p->stDays, false);
-    Stat("Documents made", p->stDocs, false);
-    Stat("Goals met", p->stGoals, false);
-    Stat("Cuts kept", p->stCuts, false);
-    Stat("Longest sitting", p->stBestWords, false);
+    StatRow("New words", p->stWords, false);
+    StatRow("Time writing", p->stSecs, true);
+    StatRow("Days written on", p->stDays, false);
+    StatRow("Documents made", p->stDocs, false);
+    StatRow("Goals met", p->stGoals, false);
+    StatRow("Cuts kept", p->stCuts, false);
+    StatRow("Longest sitting", p->stBestWords, false);
     if (gRowN > 0) CStrCat(gRows[gRowN - 1].value, " words");
-    Stat("Longest sitting", p->stBestSecs, true);
+    StatRow("Longest sitting", p->stBestSecs, true);
     r = AddRow("", aNone, 0); if (r) r->sep = 1;
     AddRow("Milestones", aNone, 0);
     for (i = 0, n = 0; i < Stats_MilestoneCount(); i++)
@@ -421,7 +421,7 @@ static void BuildStats(void)
         if (!r) break;
         CopyP(items[i].name, r->text, 31);
         Commas(w, v);
-        Duration(secs, t);
+        TimeText(secs, t);
         CStrCat(v, " / ");
         { short k; for (k = 1; k <= t[0] && v[0] < 30; k++) v[++v[0]] = t[k]; }
         CopyP(v, r->value, 31);
