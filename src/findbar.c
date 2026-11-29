@@ -104,29 +104,42 @@ static void MakeFields(void)
    right edge of the destination rectangle, so that edge is kept just
    past the text (crOnly keeps it one line however narrow). While an edit
    is made the edge goes out to the field's, so nothing is left behind. */
+/* One line, and a highlight that stops at the last letter. TextEdit
+   highlights a selection that reaches the end of the text, or a drag,
+   out to the edge of its rectangles; so both the destination and the
+   visible rectangle are kept just past the text (TextEdit can't draw
+   outside the visible one), and crOnly keeps it one line. While an edit
+   is made they go out to the field's inside, so nothing is left behind. */
+static Rect gFindIn, gReplIn;            /* each field's whole inside */
+static Rect *InsideOf(TEHandle te) { return te == gFindTE ? &gFindIn : &gReplIn; }
+
 static void WidenField(TEHandle te)
 {
-    (**te).destRect.right = (**te).viewRect.right;
+    (**te).destRect.right = (**te).viewRect.right = InsideOf(te)->right;
 }
 
 static void FitField(TEHandle te)
 {
-    short w;
+    short w, right;
     SetPort(gWin);
     UIFont(10, 0);                       /* the fields' font (TENew took it) */
     HLock((**te).hText);
     w = TextWidth(*(**te).hText, 0, (**te).teLength);
     HUnlock((**te).hText);
-    (**te).destRect.right = (**te).destRect.left + w + 1;
-    if ((**te).destRect.right > (**te).viewRect.right)
-        (**te).destRect.right = (**te).viewRect.right + 2000;   /* past the field */
+    right = (**te).destRect.left + w + 2;   /* (room for the caret) */
+    if (right > InsideOf(te)->right) {   /* longer than the field */
+        (**te).viewRect.right = InsideOf(te)->right;
+        (**te).destRect.right = InsideOf(te)->right + 2000;
+    } else
+        (**te).viewRect.right = (**te).destRect.right = right;
 }
 
 static void PlaceField(TEHandle te, const Rect *frame)
 {
     Rect r = *frame;
-    InsetRect(&r, 4, 2);
-    if (EqualRect(&r, &(**te).viewRect)) return;
+    InsetRect(&r, 3, 2);                 /* the Dialog Manager's 3 px inside */
+    if (EqualRect(&r, InsideOf(te))) return;
+    *InsideOf(te) = r;
     (**te).crOnly = -1;                  /* one line: never wraps */
     (**te).destRect = r;
     (**te).viewRect = r;
@@ -140,7 +153,7 @@ static void DrawField(Rect *r, TEHandle te)
     EraseRect(r);
     FrameRect(r);
     PlaceField(te, r);
-    TEUpdate(&(**te).viewRect, te);
+    TEUpdate(InsideOf(te), te);
 }
 
 /* The field's text, into a Pascal string (60 at most). */

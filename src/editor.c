@@ -22,6 +22,8 @@
 static short gTopPad = kTopPadBase;     /* more while the find bar is open */
 static short gInset;                     /* the find bar's share of it */
 static Boolean gViewing, gWantDiffs;     /* (defined below with the viewing code) */
+#define kFrameL (kLeft - 24)              /* a past version's border, left and */
+#define kFrameR (kLeft + kColumnW + 21)   /* right (outer lines) */
 #define kBand 12                         /* a past version: the frame's top and
                                             bottom bands, as at the sides */
 static short ViewBand(void) { return (gViewing && gWantDiffs) ? kBand : 0; }
@@ -453,16 +455,17 @@ static void Margins(short top, short bottom, short shift)
 {
     Pattern p;
     Rect r;
-    short k, xs[4];
+    short k, L = kFrameL, R = kFrameR;
     if (bottom <= top) return;
     for (k = 0; k < 8; k++) p.pat[k] = qd.gray.pat[(k + shift) & 7];
-    xs[0] = kLeft - 22; xs[1] = kLeft - 19;
-    xs[2] = kLeft + kColumnW + 16; xs[3] = kLeft + kColumnW + 19;
-    PenPat(&p);
-    SetRect(&r, 0, top, xs[0] - 2, bottom); PaintRect(&r);
-    SetRect(&r, xs[3] + 3, top, gWin->portRect.right - 2, bottom); PaintRect(&r);
-    for (k = 0; k < 4; k++) { SetRect(&r, xs[k], top, xs[k] + 1, bottom); PaintRect(&r); }
-    PenNormal();
+    PenPat(&p);                          /* dimmed outside the border */
+    SetRect(&r, 0, top, L, bottom); PaintRect(&r);
+    SetRect(&r, R + 1, top, gWin->portRect.right - 2, bottom); PaintRect(&r);
+    PenNormal();                         /* a modal dialog's border: thin */
+    SetRect(&r, L, top, L + 1, bottom); PaintRect(&r);           /* outer, */
+    SetRect(&r, L + 3, top, L + 6, bottom); PaintRect(&r);       /* a gap, */
+    SetRect(&r, R - 5, top, R - 2, bottom); PaintRect(&r);       /* thick inner */
+    SetRect(&r, R, top, R + 1, bottom); PaintRect(&r);
 }
 
 /* A past version's frame, top and bottom: the dimmed band right across,
@@ -471,29 +474,23 @@ static void Margins(short top, short bottom, short shift)
 static void ViewBands(void)
 {
     Rect r;
-    short xs[4], t0 = kStripH + gInset, b0 = Bottom(), bot = gWin->portRect.bottom;
-    short yo = t0 + kBand - 5, yi = yo + 3;          /* top: outer, inner */
-    short bi = b0 + 1, bo = bi + 3;                  /* bottom: inner, outer */
-    xs[0] = kLeft - 22; xs[1] = kLeft - 19;
-    xs[2] = kLeft + kColumnW + 16; xs[3] = kLeft + kColumnW + 19;
+    short L = kFrameL, R = kFrameR;
+    short t0 = kStripH + gInset, b0 = Bottom(), bot = gWin->portRect.bottom;
+    short yo = t0 + 4, yb = b0 + 7;      /* the outer lines, top and bottom */
     SetRect(&r, 0, t0, gWin->portRect.right - 2, t0 + kBand); EraseRect(&r);
     SetRect(&r, 0, b0, gWin->portRect.right - 2, bot); EraseRect(&r);
-    PenPat(&qd.gray);
-    SetRect(&r, 0, t0, gWin->portRect.right - 2, yo - 1); PaintRect(&r);
-    SetRect(&r, 0, bo + 2, gWin->portRect.right - 2, bot); PaintRect(&r);
+    PenPat(&qd.gray);                    /* dimmed above and below the border */
+    SetRect(&r, 0, t0, gWin->portRect.right - 2, yo); PaintRect(&r);
+    SetRect(&r, 0, yb + 1, gWin->portRect.right - 2, bot); PaintRect(&r);
     PenNormal();
-    Margins(yo - 1, t0 + kBand, 0);      /* the sides, down into the corners */
-    Margins(b0, bo + 2, 0);
-    SetRect(&r, xs[1], yo - 1, xs[1] + 1, yi); EraseRect(&r);   /* the inner lines */
-    SetRect(&r, xs[2], yo - 1, xs[2] + 1, yi); EraseRect(&r);   /* stop at the */
-    SetRect(&r, xs[1], bi + 1, xs[1] + 1, bo + 2); EraseRect(&r);   /* inner rule */
-    SetRect(&r, xs[2], bi + 1, xs[2] + 1, bo + 2); EraseRect(&r);
-    PenPat(&qd.gray);
-    SetRect(&r, xs[0], yo, xs[3] + 1, yo + 1); PaintRect(&r);   /* outer */
-    SetRect(&r, xs[1], yi, xs[2] + 1, yi + 1); PaintRect(&r);   /* inner */
-    SetRect(&r, xs[1], bi, xs[2] + 1, bi + 1); PaintRect(&r);
-    SetRect(&r, xs[0], bo, xs[3] + 1, bo + 1); PaintRect(&r);
-    PenNormal();
+    Margins(yo, t0 + kBand, 0);          /* the sides, into the corners */
+    Margins(b0, yb + 1, 0);
+    SetRect(&r, L + 1, yo + 1, R, yo + 3); EraseRect(&r);       /* the corners' */
+    SetRect(&r, L + 1, yb - 2, R, yb); EraseRect(&r);           /* gaps */
+    SetRect(&r, L, yo, R + 1, yo + 1); PaintRect(&r);            /* outer */
+    SetRect(&r, L + 3, yo + 3, R - 2, yo + 6); PaintRect(&r);    /* inner, thick */
+    SetRect(&r, L + 3, yb - 5, R - 2, yb - 2); PaintRect(&r);
+    SetRect(&r, L, yb, R + 1, yb + 1); PaintRect(&r);
 }
 
 static void DrawLine(long line, short y)
