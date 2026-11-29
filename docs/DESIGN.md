@@ -432,10 +432,20 @@ Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
   part for goals; Fireworks, Lighthouse, Constellation, Rocket, Ribbon
   banner and Summit flag also for milestones. (Not chosen: hourglass, tea
   break, falling leaves, balloons, letter dominoes, sunrise.)
+- **The words** never give the goal's number (a goal can be any size; the
+  footer says it): six short pairs in rotation, such as "You did it! /
+  Goal reached." and "Bravo! / Goal met.", 13 characters a line at most so
+  they fit inside the ribbon banner. Milestones name the milestone.
+- **No hitch:** nothing is read from disk at the moment a goal is met. The
+  decks and the setting are read at launch and written at the next pause;
+  the bell is loaded at launch. Only one sound channel is ever open (a
+  second one crashed a compact Mac's Sound Manager). The bell is 11127 Hz,
+  the Mac's own rate.
 - **Settings › Celebrations** (a checkbox): off is Quiet: no bell, no
   square; the footer still says the goal was met.
 - **Celebration Gallery** (Cmd-K), test builds only, behind
-  `kCelebrationGallery` in celebrate.h: plays each animation on demand.
+  `kCelebrationGallery` in celebrate.h: plays each animation on demand,
+  and opens again on the same row after each, until Esc.
   Off for release (ROADMAP: release readiness).
 
 ### Stats for Writers

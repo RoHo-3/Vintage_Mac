@@ -13,7 +13,7 @@
  *   1. Write a function  static void A_Name(short f)  that draws frame f
  *      (0 .. frames-1) of a 96 x 96 square into the current port. The
  *      square is erased and framed before each call; Words(y) draws the
- *      occasion's two lines ("Goal met!" / "500 new words") at y.
+ *      occasion's two lines ("You did it!" / "Goal reached.") at y.
  *   2. Add a line to kAnims: its name (shown in the Celebration Gallery),
  *      the number of frames, ticks per frame (60 ticks = 1 second; 7 is
  *      about 8 frames a second), and which occasions it suits: kGoal (a
@@ -600,7 +600,7 @@ static void A_Crane(short f)
    folded behind each end, notched like a ribbon's cut end. */
 static void A_Banner(short f)
 {
-    short w = f < 9 ? 4 + f * 4 : 38;   /* wide enough for "500 new words" */
+    short w = f < 9 ? 4 + f * 4 : 38;   /* wide enough for 13 characters */
     static short p[10];
     Rect r;
     short s;
