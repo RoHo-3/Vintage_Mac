@@ -382,6 +382,12 @@ Launch got slower around builds 81-90. Before changing anything, measure:
 
 ## Readying for release
 
+- **The bell's sound quality** (Robert, 0.06): it plays through the
+  Sound Driver at 11127 Hz and sounds a bit raspy. Refine it there:
+  a cleaner synthesized bell (fewer harsh partials, a softer attack), a
+  22 kHz version once we know why the doubled copy was silent in Snow
+  (build 187), and a check on the real SE/30, where the sound hardware
+  isn't emulated. Keep it to the one route (never two at once).
 - **Product Guide and Help explain the four spaces** (Robert, 0.06): the
   writing canvas, the Library space, the Drawer and its blades, and the
   Companion Tools & Features canvas, as DESIGN names them.
