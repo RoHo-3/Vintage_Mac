@@ -498,6 +498,30 @@ Boolean Bar_Key(EventRecord *ev)
         else Bar_Next(shift ? -1 : 1);
         return true;
     }
+    if (shift && (ch == 0x1C || ch == 0x1D || ch == 0x1E || ch == 0x1F)) {
+        /* Shift-arrows extend the selection, as on the page (TextEdit
+           alone doesn't). The anchor stays; the moving end steps. Up and
+           Down go to the field's start and end. */
+        static TEHandle anchorTE;
+        static long anchor, active;
+        TEHandle te = gFocus == kFocusRepl ? gReplTE : gFindTE;
+        long a = (**te).selStart, b = (**te).selEnd, n = (**te).teLength;
+        Boolean known = anchorTE == te
+            && ((anchor <= active && a == anchor && b == active)
+             || (active < anchor && a == active && b == anchor));
+        if (!known) {                    /* a new selection: anchor its far end */
+            anchorTE = te;
+            anchor = (ch == 0x1C || ch == 0x1E) ? b : a;
+            active = (ch == 0x1C || ch == 0x1E) ? a : b;
+        }
+        if (ch == 0x1C && active > 0) active--;
+        else if (ch == 0x1D && active < n) active++;
+        else if (ch == 0x1E) active = 0;
+        else if (ch == 0x1F) active = n;
+        SetPort(gWin);
+        TESetSelect(anchor < active ? anchor : active, anchor < active ? active : anchor, te);
+        return true;
+    }
     {   /* everything else is the field's: TextEdit types, deletes, moves
            the cursor with the arrows, replaces a selection */
         TEHandle te = gFocus == kFocusRepl ? gReplTE : gFindTE;
