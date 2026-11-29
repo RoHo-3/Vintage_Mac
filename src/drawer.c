@@ -743,6 +743,7 @@ static void DrawOver(Boolean repaint)
         Chrome_Hold(false);
         Ed_DrawAll();
         Chrome_Draw();
+        Bar_Draw();                      /* the find bar, if open */
     }
     Ed_Hold(true);
     Chrome_Hold(true);
@@ -790,6 +791,7 @@ static void Pop(void)
     Chrome_Hold(false);
     Ed_DrawAll();
     Chrome_Draw();
+    Bar_Draw();                          /* the find bar, if open */
     Ed_Hold(true);
     Chrome_Hold(true);
     DimPage();
@@ -1025,6 +1027,7 @@ void Drawer_Close(void)
     }
     Ed_DrawAll();                        /* lines replace the dither in place */
     Chrome_Draw();
+    Bar_Draw();                          /* the find bar, if open */
 }
 
 Boolean Drawer_IsOpen(void) { return gOpen; }

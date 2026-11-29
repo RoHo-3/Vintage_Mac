@@ -227,6 +227,18 @@ void Bar_Draw(void)
     LineTo(gWin->portRect.right, Bar_Height() - 1);
 }
 
+static void RedrawFields(void);
+
+/* Where typing goes. While a field has it, the page's cursor rests (one
+   blinking cursor, in the field); the current match stays selected. */
+static void Focus(short f)
+{
+    gFocus = f;
+    gCaretOn = true;
+    gBlink = TickCount();
+    Ed_Activate(f == kFocusPage);
+}
+
 static void RedrawFields(void)
 {
     if (!gMode) return;
@@ -245,14 +257,20 @@ static void Recount(void)
     gSeenEdit = Ed_LastEditTick();
 }
 
-/* Select the next (dir 1) or previous (-1) match; from the selection. */
+/* Select the next (dir 1) or previous (-1) match; from the selection.
+   fromStart: while typing the search (no beep when there's no match yet). */
 static Boolean Go(short dir, Boolean fromStart)
 {
     long a, b, at;
     if (!gFind[0]) return false;
     Ed_SelRange(&a, &b);
     at = Ed_FindFrom(gFind, fromStart ? a : (dir > 0 ? b : a), dir);
-    if (at < 0) { Recount(); RedrawFields(); SysBeep(1); return false; }
+    if (at < 0) {                        /* "Not found" says it */
+        Recount();
+        RedrawFields();
+        if (!fromStart) SysBeep(1);
+        return false;
+    }
     Ed_Select(at, at + gFind[0]);
     Recount();
     RedrawFields();
@@ -281,9 +299,7 @@ void Bar_Init(WindowPtr w) { gWin = w; }
 static void BarOpen(char mode)
 {
     gMode = mode;
-    gFocus = kFocusFind;
-    gCaretOn = true;
-    gBlink = TickCount();
+    Focus(kFocusFind);
     Ed_SetTopInset(Bar_Height() - 20);   /* below the bar (the strip's 20 px
                                             are already allowed) */
     Ed_SetHighlight(gFind);
@@ -297,7 +313,7 @@ void Bar_NextTK(void)
     if (gMode != 'f' && gMode != 'h' && gMode != 'H') BarOpen('f');
     SetTK(true);
     CStr("TK", gFind);
-    gFocus = kFocusPage;                 /* keep writing; Cmd-G steps */
+    Focus(kFocusPage);                   /* keep writing; Cmd-G steps */
     Ed_SetHighlight(gFind);
     Go(1, false);
     Bar_Draw();
@@ -305,15 +321,21 @@ void Bar_NextTK(void)
 
 void Bar_OpenFind(void)
 {
-    if (gMode == 'h' || gMode == 'H') { gFocus = kFocusFind; RedrawFields(); return; }
+    if (gMode == 'h' || gMode == 'H') { Focus(kFocusFind); RedrawFields(); return; }
+    if (gMode == 'f') { Focus(kFocusFind); RedrawFields(); return; }
     BarOpen('f');
 }
 
 void Bar_Close(void)
 {
+    Rect r;
     if (!gMode) return;
+    SetPort(gWin);
+    SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
+    EraseRect(&r);                       /* nothing else paints the top row */
     if (gMode == 'h' || gMode == 'H') Ed_ViewEnd();   /* back to the live text */
     gMode = 0;
+    Focus(kFocusPage);
     SetTK(false);
     Ed_SetHighlight(NULL);
     Ed_SetTopInset(0);                   /* redraws the page */
@@ -346,7 +368,7 @@ Boolean Bar_View(short i)
     if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
     if (!ShowVersion(i)) return false;
     BarOpen('h');
-    gFocus = kFocusPage;                 /* reading first; Cmd-F to search */
+    Focus(kFocusPage);                   /* reading first; Cmd-F to search */
     Bar_Draw();
     return true;
 }
@@ -364,7 +386,7 @@ Boolean Bar_Help(void)
     BarOpen('H');
     gFind[0] = 0;
     Ed_SetHighlight(gFind);
-    gFocus = kFocusPage;
+    Focus(kFocusPage);
     Bar_Draw();
     return true;
 }
@@ -425,7 +447,7 @@ Boolean Bar_Key(EventRecord *ev)
         return false;                    /* find: typing goes to the page */
     }
     if (ch == '\t') {
-        if (gMode == 'f') gFocus = gFocus == kFocusFind ? kFocusRepl : kFocusFind;
+        if (gMode == 'f') Focus(gFocus == kFocusFind ? kFocusRepl : kFocusFind);
         RedrawFields();
         return true;
     }
@@ -489,11 +511,11 @@ Boolean Bar_Click(Point pt)
 {
     if (!gMode) return false;
     if (pt.v >= Bar_Height()) {
-        if (gFocus != kFocusPage) { gFocus = kFocusPage; RedrawFields(); }
+        if (gFocus != kFocusPage) { Focus(kFocusPage); RedrawFields(); }
         return false;
     }
-    if (PtInRect(pt, &gFindR)) gFocus = kFocusFind;
-    else if (gMode == 'f' && PtInRect(pt, &gReplR)) gFocus = kFocusRepl;
+    if (PtInRect(pt, &gFindR)) Focus(kFocusFind);
+    else if (gMode == 'f' && PtInRect(pt, &gReplR)) Focus(kFocusRepl);
     else if (PtInRect(pt, &gPrevR) || (pt.h >= gPrevR.left - 4 && pt.h < gPrevR.right + 4
              && pt.v >= gPrevR.top - 4 && pt.v < gPrevR.bottom + 4)) Go(-1, false);
     else if (pt.h >= gNextR.left - 4 && pt.h < gNextR.right + 4

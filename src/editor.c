@@ -611,17 +611,19 @@ static void DrawLines(long from, long to)
 void Ed_DrawAll(void)
 {
     Rect r;
+    short top;
     gCaretOn = false;
     if (gHold) return;
     SetPort(gWin);
+    top = kStripH + (gTopPad - kTopPadBase);   /* below the find bar, if open */
     if (!gOffOK) {                       /* no offscreen strip: blank, then draw */
-        SetRect(&r, 0, kStripH, gWin->portRect.right, gWin->portRect.bottom - kFooterH);
+        SetRect(&r, 0, top, gWin->portRect.right, gWin->portRect.bottom - kFooterH);
         EraseRect(&r);
     } else {
         /* each line replaces itself in one CopyBits, full width but the last
            2 pixels: erase only what no line covers, so the page never goes
            blank first (opening and closing the drawer, the Library) */
-        SetRect(&r, 0, kStripH, gWin->portRect.right, LineTop(gTop));
+        SetRect(&r, 0, top, gWin->portRect.right, LineTop(gTop));
         EraseRect(&r);
         SetRect(&r, gWin->portRect.right - 2, kStripH, gWin->portRect.right,
                 gWin->portRect.bottom - kFooterH);
@@ -2016,10 +2018,12 @@ void Ed_SetMatchTK(Boolean on) { gMatchTK = on; }
 void Ed_SetHighlight(const unsigned char *pat)
 {
     short n = pat ? pat[0] : 0, i;
+    Boolean same;
     if (n > 63) n = 63;
-    for (i = 1; i <= n; i++) gHi[i] = pat[i];
+    same = gHi[0] == n;
+    for (i = 1; i <= n; i++) { if (gHi[i] != pat[i]) same = false; gHi[i] = pat[i]; }
     gHi[0] = (unsigned char)n;
-    Ed_DrawAll();
+    if (!same) Ed_DrawAll();             /* only when the boxes change */
 }
 
 /* The next match from 'from' (dir 1) or before it (dir -1), wrapping;
