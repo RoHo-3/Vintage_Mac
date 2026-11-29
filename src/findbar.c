@@ -45,6 +45,7 @@ static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
 static unsigned long gSeenEdit;          /* recount after the page changes */
 static Boolean gCaretOn;
 static Boolean gTK;                      /* TK mode: Next TK, the TK rule */
+static void SetTK(Boolean on);
 static unsigned long gBlink;
 static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB;
 
@@ -277,7 +278,7 @@ void Bar_Next(short dir)
 
 void Bar_Init(WindowPtr w) { gWin = w; }
 
-static void Open(char mode)
+static void BarOpen(char mode)
 {
     gMode = mode;
     gFocus = kFocusFind;
@@ -293,7 +294,7 @@ static void Open(char mode)
 /* Next TK: the find bar in TK mode, on the next TK after the cursor. */
 void Bar_NextTK(void)
 {
-    if (gMode != 'f' && gMode != 'h' && gMode != 'H') Open('f');
+    if (gMode != 'f' && gMode != 'h' && gMode != 'H') BarOpen('f');
     SetTK(true);
     CStr("TK", gFind);
     gFocus = kFocusPage;                 /* keep writing; Cmd-G steps */
@@ -305,7 +306,7 @@ void Bar_NextTK(void)
 void Bar_OpenFind(void)
 {
     if (gMode == 'h' || gMode == 'H') { gFocus = kFocusFind; RedrawFields(); return; }
-    Open('f');
+    BarOpen('f');
 }
 
 void Bar_Close(void)
@@ -344,7 +345,7 @@ Boolean Bar_View(short i)
     if (i < 0 || i >= gVersN) i = gVersN - 1;
     if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
     if (!ShowVersion(i)) return false;
-    Open('h');
+    BarOpen('h');
     gFocus = kFocusPage;                 /* reading first; Cmd-F to search */
     Bar_Draw();
     return true;
@@ -360,7 +361,7 @@ Boolean Bar_Help(void)
     if (!Help_Build(&t, &len)) { SysBeep(1); return false; }
     if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
-    Open('H');
+    BarOpen('H');
     gFind[0] = 0;
     Ed_SetHighlight(gFind);
     gFocus = kFocusPage;
