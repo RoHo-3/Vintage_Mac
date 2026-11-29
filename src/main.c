@@ -450,6 +450,7 @@ static void DoCommandKey(EventRecord *ev)
         return;
     }
     if (c == 'v' && Bar_Paste()) return;                      /* into the find bar */
+    if ((c == 'c' || c == 'x' || c == 'a') && Bar_FieldCommand(c)) return;
     if (Bar_IsViewing() && c != 'c' && c != 'a' && c != 'q' && c != 'k') {
         SysBeep(1);                      /* a past version: copy, not change */
         return;
@@ -495,7 +496,7 @@ static void DoMouseDown(EventRecord *ev)
             else if (Drawer_IsOpen()) Drawer_Click(pt, ev);
             else if (Palette_IsOpen()) Palette_Click(pt);
             else if (Pill_Click(pt)) ;   /* the pill's own button */
-            else if (Bar_Click(pt)) ;    /* the find bar */
+            else if (Bar_Click(pt, (ev->modifiers & shiftKey) != 0)) ;   /* the find bar */
             else {
                 Pill_Hide();
                 if (!Bar_IsOpen() && Chrome_HamburgerClick(pt)) Drawer_Open();

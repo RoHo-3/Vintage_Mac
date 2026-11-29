@@ -26,6 +26,7 @@
 #include <Memory.h>
 #include <TextUtils.h>
 #include <ToolUtils.h>
+#include <TextEdit.h>
 
 #define kRowH   22
 #define kBarH   (2 * kRowH)              /* both rows, always */
@@ -39,14 +40,17 @@ enum { kFocusPage, kFocusFind, kFocusRepl };
 
 static WindowPtr gWin;
 static char   gMode;                     /* 0 closed, 'f' find, 'h' a version, 'H' Help */
-static Str63  gFind, gRepl;
+static Str63  gFind, gRepl;              /* copies of the fields' text */
+static TEHandle gFindTE, gReplTE;        /* the fields: real TextEdit, so
+                                            double-click, drag-select, arrows
+                                            and the clipboard work as anywhere */
+static Boolean gSearchDirty;             /* the Find field changed: search at a pause */
+static unsigned long gTyped;
 static short  gFocus;
 static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
 static unsigned long gSeenEdit;          /* recount after the page changes */
-static Boolean gCaretOn;
 static Boolean gTK;                      /* TK mode: Next TK, the TK rule */
 static void SetTK(Boolean on);
-static unsigned long gBlink;
 static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB;
 
 /* the version being viewed */
@@ -80,18 +84,61 @@ static short FindTop(void) { return gMode == 'H' ? 20 + kHelpPanel : gMode == 'h
 
 /* ---- drawing ------------------------------------------------------------ */
 
-static void DrawField(Rect *r, const unsigned char *t, Boolean focused)
+/* The two fields are TextEdit records in the window, made once. */
+static void MakeFields(void)
 {
+    Rect r;
+    if (gFindTE) return;
+    SetPort(gWin);
+    UIFont(10, 0);                       /* TENew takes the port's font */
+    SetRect(&r, 0, 0, 100, 14);
+    gFindTE = TENew(&r, &r);
+    gReplTE = TENew(&r, &r);
+}
+
+static void PlaceField(TEHandle te, const Rect *frame)
+{
+    Rect r = *frame;
+    InsetRect(&r, 4, 2);
+    if (EqualRect(&r, &(**te).viewRect)) return;
+    (**te).destRect = r;
+    (**te).destRect.right += 1000;       /* one line: never wraps */
+    (**te).viewRect = r;
+    TECalText(te);
+}
+
+static void DrawField(Rect *r, TEHandle te)
+{
+    if (!te) return;
     EraseRect(r);
     FrameRect(r);
-    UIFont(10, 0);
-    MoveTo(r->left + 4, r->bottom - 4);
-    DrawString(t);
-    if (focused && gCaretOn) {
-        short x = r->left + 5 + StringWidth(t);
-        MoveTo(x, r->top + 3);
-        LineTo(x, r->bottom - 4);
-    }
+    PlaceField(te, r);
+    TEUpdate(&(**te).viewRect, te);
+}
+
+/* The field's text, into a Pascal string (60 at most). */
+static void FieldText(TEHandle te, unsigned char *p)
+{
+    long n = (**te).teLength;
+    if (n > 60) n = 60;
+    BlockMove(*(**te).hText, p + 1, n);
+    p[0] = (unsigned char)n;
+}
+
+static void SetFieldText(TEHandle te, const unsigned char *p)
+{
+    MakeFields();
+    if (te == NULL) te = gFindTE;        /* the fields were made just now */
+    TESetText(p + 1, p[0], te);
+    TESetSelect(p[0], p[0], te);
+}
+
+/* Before using the search: the Find field's latest text. */
+static void SyncFind(void)
+{
+    if (!gFindTE) return;
+    FieldText(gFindTE, gFind);
+    FieldText(gReplTE, gRepl);
 }
 
 static void DrawButton(Rect *r, const char *label)
@@ -137,7 +184,7 @@ static void DrawFindRow(short top)
     CStr(gTK ? "TKs" : "Find", t);
     MoveTo(10, top + 15); DrawString(t);
     SetRect(&gFindR, kFieldX, top + 3, kFieldX + kFieldW, top + 19);
-    DrawField(&gFindR, gFind, gFocus == kFocusFind);
+    DrawField(&gFindR, gFindTE);
     SetRect(&r, gFindR.right + 6, top + 2, gFindR.right + 70, top + 19);
     EraseRect(&r);
     CountText(t);
@@ -217,7 +264,7 @@ void Bar_Draw(void)
         CStr("Replace", t);
         MoveTo(10, kRowH + 15); DrawString(t);
         SetRect(&gReplR, kFieldX, kRowH + 3, kFieldX + kFieldW, kRowH + 19);
-        DrawField(&gReplR, gRepl, gFocus == kFocusRepl);
+        DrawField(&gReplR, gReplTE);
         SetRect(&gReplB, gReplR.right + 12, kRowH + 3, gReplR.right + 80, kRowH + 19);
         SetRect(&gAllB, gReplB.right + 10, kRowH + 3, gReplB.right + 100, kRowH + 19);
         DrawButton(&gReplB, "Replace");
@@ -233,9 +280,12 @@ static void RedrawFields(void);
    blinking cursor, in the field); the current match stays selected. */
 static void Focus(short f)
 {
+    MakeFields();
     gFocus = f;
-    gCaretOn = true;
-    gBlink = TickCount();
+    SetPort(gWin);
+    if (f == kFocusFind) { TEDeactivate(gReplTE); TEActivate(gFindTE); }
+    else if (f == kFocusRepl) { TEDeactivate(gFindTE); TEActivate(gReplTE); }
+    else { TEDeactivate(gFindTE); TEDeactivate(gReplTE); }
     Ed_Activate(f == kFocusPage);
 }
 
@@ -244,7 +294,7 @@ static void RedrawFields(void)
     if (!gMode) return;
     SetPort(gWin);
     DrawFindRow(FindTop());
-    if (gMode == 'f') DrawField(&gReplR, gRepl, gFocus == kFocusRepl);
+    if (gMode == 'f') DrawField(&gReplR, gReplTE);
 }
 
 /* ---- finding -------------------------------------------------------------- */
@@ -262,6 +312,7 @@ static void Recount(void)
 static Boolean Go(short dir, Boolean fromStart)
 {
     long a, b, at;
+    if (gSearchDirty) { gSearchDirty = false; SyncFind(); Ed_SetHighlight(gFind); }
     if (!gFind[0]) return false;
     Ed_SelRange(&a, &b);
     at = Ed_FindFrom(gFind, fromStart ? a : (dir > 0 ? b : a), dir);
@@ -287,6 +338,7 @@ static void Retarget(void)
 
 void Bar_Next(short dir)
 {
+    if (gSearchDirty) { gSearchDirty = false; SyncFind(); Ed_SetHighlight(gFind); }
     if (!gFind[0]) { Bar_OpenFind(); return; }
     if (!gMode) Bar_OpenFind();
     Go(dir, false);
@@ -313,6 +365,7 @@ void Bar_NextTK(void)
     if (gMode != 'f' && gMode != 'h' && gMode != 'H') BarOpen('f');
     SetTK(true);
     CStr("TK", gFind);
+    SetFieldText(gFindTE, gFind);
     Focus(kFocusPage);                   /* keep writing; Cmd-G steps */
     Ed_SetHighlight(gFind);
     Go(1, false);
@@ -385,6 +438,7 @@ Boolean Bar_Help(void)
     DisposePtr(t);
     BarOpen('H');
     gFind[0] = 0;
+    SetFieldText(gFindTE, gFind);
     Ed_SetHighlight(gFind);
     Focus(kFocusPage);
     Bar_Draw();
@@ -419,18 +473,6 @@ static void SetTK(Boolean on)
     Ed_SetMatchTK(on);
 }
 
-static void FieldKey(unsigned char *f, unsigned char ch)
-{
-    if (gTK && f == gFind) SetTK(false); /* typing: an ordinary search again */
-    if (ch == 0x08) { if (f[0]) f[0]--; }
-    else if (ch >= 0x20 && ch != 0x7F && f[0] < 60) f[++f[0]] = ch;
-    else return;
-    gCaretOn = true;
-    gBlink = TickCount();
-    if (f == gFind) Retarget();
-    else RedrawFields();
-}
-
 /* A key while the bar is open: true if the bar took it. */
 Boolean Bar_Key(EventRecord *ev)
 {
@@ -453,38 +495,63 @@ Boolean Bar_Key(EventRecord *ev)
     }
     if (ch == '\r' || ch == 0x03) {
         if (gFocus == kFocusRepl) Bar_Replace(false);
-        else Go(shift ? -1 : 1, false);
+        else Bar_Next(shift ? -1 : 1);
         return true;
     }
-    if (ch >= 0x1C && ch <= 0x1F) return true;              /* arrows: nothing */
-    FieldKey(gFocus == kFocusRepl ? gRepl : gFind, ch);
+    {   /* everything else is the field's: TextEdit types, deletes, moves
+           the cursor with the arrows, replaces a selection */
+        TEHandle te = gFocus == kFocusRepl ? gReplTE : gFindTE;
+        long sel = (**te).selEnd - (**te).selStart;
+        if (ch >= 0x20 && ch != 0x7F && (**te).teLength - sel >= 60) { SysBeep(1); return true; }
+        SetPort(gWin);
+        TEKey((char)ch, te);
+        if (te == gFindTE && (ch >= 0x20 || ch == 0x08)) {
+            if (gTK) SetTK(false);       /* typing: an ordinary search again */
+            gSearchDirty = true;         /* the search follows at a pause */
+            gTyped = TickCount();
+        }
+    }
     return true;
 }
 
-/* Cmd-V into a field: the clipboard's text, up to what fits. */
+/* Cmd-C, Cmd-X, Cmd-A while a field has the typing: true if taken. */
+Boolean Bar_FieldCommand(char c)
+{
+    TEHandle te;
+    if (!gMode || gFocus == kFocusPage) return false;
+    te = gFocus == kFocusRepl ? gReplTE : gFindTE;
+    SetPort(gWin);
+    if (c == 'c' || c == 'x') {
+        if (c == 'c') TECopy(te); else TECut(te);
+        if (ZeroScrap() == noErr) TEToScrap();
+    } else if (c == 'a')
+        TESetSelect(0, 32767, te);
+    else
+        return false;
+    if (c == 'x' && te == gFindTE) { gSearchDirty = true; gTyped = TickCount(); }
+    return true;
+}
+
+/* Cmd-V into a field: the clipboard's text (one line, up to what fits). */
 Boolean Bar_Paste(void)
 {
-    Handle h;
-    long off, n, i;
-    unsigned char *f;
+    TEHandle te;
     if (!gMode || gFocus == kFocusPage) return false;
-    f = gFocus == kFocusRepl ? gRepl : gFind;
-    h = NewHandle(0);
-    if (!h) return true;
-    n = GetScrap(h, 'TEXT', &off);
-    for (i = 0; i < n && f[0] < 60; i++) {
-        unsigned char c = (unsigned char)(*h)[i];
-        if (c == '\r') break;            /* one line */
-        f[++f[0]] = c;
-    }
-    DisposeHandle(h);
-    if (f == gFind) Retarget(); else RedrawFields();
+    te = gFocus == kFocusRepl ? gReplTE : gFindTE;
+    SetPort(gWin);
+    if (TEFromScrap() == noErr && TEGetScrapLength() + (**te).teLength <= 60)
+        TEPaste(te);
+    else
+        SysBeep(1);
+    if (te == gFindTE) { gSearchDirty = true; gTyped = TickCount(); }
     return true;
 }
 
 void Bar_Replace(Boolean all)
 {
     long a, b, n;
+    SyncFind();
+    if (gSearchDirty) { gSearchDirty = false; Ed_SetHighlight(gFind); }
     if (gMode != 'f' || !gFind[0]) { SysBeep(1); return; }
     if (all) {
         unsigned char msg[64];
@@ -507,15 +574,26 @@ void Bar_Replace(Boolean all)
 
 /* A click: true if it was in the bar. A click in the page gives the
    typing back to the page and leaves the bar open. */
-Boolean Bar_Click(Point pt)
+Boolean Bar_Click(Point pt, Boolean shift)
 {
     if (!gMode) return false;
     if (pt.v >= Bar_Height()) {
         if (gFocus != kFocusPage) { Focus(kFocusPage); RedrawFields(); }
         return false;
     }
-    if (PtInRect(pt, &gFindR)) Focus(kFocusFind);
-    else if (gMode == 'f' && PtInRect(pt, &gReplR)) Focus(kFocusRepl);
+    if (PtInRect(pt, &gFindR)) {         /* TextEdit: click, double-click, drag */
+        if (gFocus != kFocusFind) Focus(kFocusFind);
+        SetPort(gWin);
+        TEClick(pt, shift, gFindTE);
+        return true;
+    }
+    if (gMode == 'f' && PtInRect(pt, &gReplR)) {
+        if (gFocus != kFocusRepl) Focus(kFocusRepl);
+        SetPort(gWin);
+        TEClick(pt, shift, gReplTE);
+        return true;
+    }
+    if (0) ;
     else if (PtInRect(pt, &gPrevR) || (pt.h >= gPrevR.left - 4 && pt.h < gPrevR.right + 4
              && pt.v >= gPrevR.top - 4 && pt.v < gPrevR.bottom + 4)) Go(-1, false);
     else if (pt.h >= gNextR.left - 4 && pt.h < gNextR.right + 4
@@ -534,9 +612,11 @@ void Bar_Idle(void)
         Recount();
         RedrawFields();
     }
-    if (gFocus != kFocusPage && TickCount() - gBlink >= 30) {
-        gBlink = TickCount();
-        gCaretOn = !gCaretOn;
-        RedrawFields();
+    if (gFocus == kFocusFind && gFindTE) { SetPort(gWin); TEIdle(gFindTE); }
+    if (gFocus == kFocusRepl && gReplTE) { SetPort(gWin); TEIdle(gReplTE); }
+    if (gSearchDirty && TickCount() - gTyped >= 15) {   /* a quarter second */
+        gSearchDirty = false;
+        SyncFind();
+        Retarget();                      /* boxes, the first match, "2 of 3" */
     }
 }

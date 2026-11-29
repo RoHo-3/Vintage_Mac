@@ -22,8 +22,9 @@ void    Bar_Step(short dir);           /* Cmd-< older (-1), Cmd-> newer (1) */
 void    Bar_OpenCopy(void);            /* the viewed version, as a copy */
 Boolean Bar_Help(void);                /* Help, read only, searchable (Cmd-?) */
 Boolean Bar_Key(EventRecord *ev);      /* true: the bar took it */
-Boolean Bar_Click(Point pt);           /* true: it was in the bar */
+Boolean Bar_Click(Point pt, Boolean shift);   /* true: it was in the bar */
 Boolean Bar_Paste(void);               /* Cmd-V into a field */
+Boolean Bar_FieldCommand(char c);      /* Cmd-C, X, A in a field */
 void    Bar_Draw(void);
 void    Bar_Idle(void);
 #endif
