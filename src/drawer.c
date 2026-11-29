@@ -58,6 +58,7 @@ typedef struct {
     char    arrow, check, checked, current, indent, sep;
     char    icon;                        /* 'f' folder, 'd' document, 0 none */
     char    tk;                          /* a document still holding a TK: a dot */
+    char    title;                       /* a section heading: bold, not grey */
     char    dot;                         /* something new behind this row: a dot */
 } Row;
 
@@ -131,6 +132,7 @@ static Row *AddRow(const char *text, short act, long arg)
     r->arg = arg;
     r->arrow = r->check = r->checked = r->current = r->indent = r->sep = 0;
     r->icon = 0;
+    r->title = 0;
     return r;
 }
 
@@ -367,6 +369,16 @@ static void Note(const char *t)
     }
 }
 
+/* A section heading: a blank line before it (not a rule: nothing should
+   look tied to the section above), the name in bold. */
+static void Heading(const char *t)
+{
+    Row *r;
+    if (gRowN > 0) AddRow("", aNone, 0);
+    r = AddRow(t, aNone, 0);
+    if (r) r->title = 1;
+}
+
 static void BuildStats(void)
 {
     const Prefs *p = Stats_Totals();
@@ -382,18 +394,16 @@ static void BuildStats(void)
             Note(note);
             r = AddRow("", aNone, 0); if (r) r->sep = 1;
         }
-    AddRow("All writing", aNone, 0);
+    Heading("All writing");
     StatRow("New words", p->stWords, false);
     StatRow("Time writing", p->stSecs, true);
     StatRow("Days written on", p->stDays, false);
     StatRow("Documents made", p->stDocs, false);
     StatRow("Goals met", p->stGoals, false);
     StatRow("Cuts kept", p->stCuts, false);
-    StatRow("Longest sitting", p->stBestWords, false);
-    if (gRowN > 0) CStrCat(gRows[gRowN - 1].value, " words");
+    StatRow("Most words in a sitting", p->stBestWords, false);
     StatRow("Longest sitting", p->stBestSecs, true);
-    r = AddRow("", aNone, 0); if (r) r->sep = 1;
-    AddRow("Milestones", aNone, 0);
+    Heading("Milestones reached");     /* each, with the day it was reached */
     for (i = 0, n = 0; i < Stats_MilestoneCount(); i++)
         if (Stats_Milestone(i, &title, &note, &when, &unseen)) {
             unsigned char d[32];
@@ -408,8 +418,7 @@ static void BuildStats(void)
             n++;
         }
     if (!n) AddRow("None yet: keep writing", aInfo, 0);
-    r = AddRow("", aNone, 0); if (r) r->sep = 1;
-    AddRow("By writing", aNone, 0);
+    Heading("Each writing");
     items = (DirItem *)NewPtr(sizeof(DirItem) * kMaxItems);
     if (!items) return;
     Files_ProjectsDir(&vol, &proj);
@@ -424,7 +433,7 @@ static void BuildStats(void)
         CopyP(items[i].name, r->text, 31);
         Commas(w, v);
         TimeText(secs, t);
-        CStrCat(v, " / ");
+        CStrCat(v, w == 1 ? " word, " : " words, ");
         { short k; for (k = 1; k <= t[0] && v[0] < 30; k++) v[++v[0]] = t[k]; }
         CopyP(v, r->value, 31);
     }
@@ -672,7 +681,7 @@ static void DrawRow(short i, short x, short y, Boolean sel)
         vw += 10;
     }
     CopyP(r->text, t, 39);
-    if (r->current) TextFace(bold);      /* the open document, wherever the
+    if (r->current || r->title) TextFace(bold);   /* a heading; the open document, wherever the
                                             selection is (a Window menu's ✓) */
     FitTo(t, x + kPanelW - 14 - vw - (r->arrow ? 10 : 0) - tx);
     MoveTo(tx, y + 12);
@@ -688,7 +697,7 @@ static void DrawRow(short i, short x, short y, Boolean sel)
         MoveTo(x + kPanelW - 16, y + 12);
         DrawString(PSTR("\p\310"));      /* >> (MacRoman) stands in for › */
     }
-    if (r->act == aNone && !r->check && r->text[0]) {   /* inactive: grey it */
+    if (r->act == aNone && !r->check && !r->title && r->text[0]) {   /* inactive: grey it */
         PenPat(&qd.gray);
         PenMode(patBic);
         PaintRect(&box);
@@ -975,6 +984,7 @@ void Drawer_Open(void)
 {
     short vol;
     long dir, proj;
+    Cel_Stop();                          /* a card covers the page: no square */
     if (gOpen) { Drawer_Close(); return; }   /* Cmd-\ toggles */
     /* reopen to the project/folder blade last used (switching files stays
        one click), if it's still this document's project; otherwise the

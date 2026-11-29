@@ -1,3 +1,4 @@
+#include "celebrate.h"
 #include "palette.h"
 #include "commands.h"
 #include "overlay.h"
@@ -181,6 +182,7 @@ void Palette_Open(void)
 {
     Rect save;
     short x, y;
+    Cel_Stop();                          /* a card covers the page: no square */
     if (gOpen) { Palette_Close(); return; }
     x = (gWin->portRect.right - kW) / 2;
     y = (gWin->portRect.bottom - kH) / 3;

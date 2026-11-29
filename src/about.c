@@ -13,6 +13,7 @@
  * does. That list is made from the command table itself (commands.c, the
  * "help" field), so a new command appears in Help the day it's added.
  */
+#include "celebrate.h"
 #include "about.h"
 #include "commands.h"
 #include "editor.h"
@@ -122,6 +123,7 @@ void About_Draw(void)
 
 void About_Open(void)
 {
+    Cel_Stop();                          /* a card covers the page: no square */
     if (!gWin) return;
     Ed_HideCaret();
     gOpen = true;

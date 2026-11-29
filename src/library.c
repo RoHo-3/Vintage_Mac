@@ -1,3 +1,4 @@
+#include "celebrate.h"
 #include "library.h"
 #include "files.h"
 #include "document.h"
@@ -1334,6 +1335,7 @@ void Lib_Init(WindowPtr w)
 
 void Lib_Open(void)
 {
+    Cel_Stop();                          /* a card covers the page: no square */
     Doc_Suspend();                       /* the .md current before browsing:
                                             Duplicate copies what you see */
     if (gDepth == 0)
