@@ -113,6 +113,8 @@ typedef struct {
     unsigned long stReached, stUnseen;    /* milestones, one bit each */
     unsigned long stWhen[32];             /* when each was reached (secs) */
     long       stFootnotes;               /* footnotes added */
+    /* findbar.c: Help's header folded away (0.07) */
+    unsigned char helpFolded, helpPad;
 } Prefs;
 
 Boolean Prefs_Exist(void);           /* false on the very first launch */

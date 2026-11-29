@@ -20,6 +20,7 @@
 #include "document.h"
 #include "chrome.h"
 #include "about.h"
+#include "files.h"
 #include <Quickdraw.h>
 #include <Fonts.h>
 #include <Events.h>
@@ -59,6 +60,8 @@ static void SetTK(Boolean on);
 void Bar_OpenReplace(void);
 static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB, gCloseR;
 static Boolean gWithRepl;                /* Find and Replace: the second row */
+static Boolean gHelpFolded;              /* Help: the text and code folded away */
+static Rect    gFoldR;                   /* Help: the disclosure triangle */
 
 /* the version being viewed */
 #define kMaxVers 60
@@ -90,11 +93,11 @@ Boolean Bar_IsHelp(void) { return gMode == 'H'; }
 short   Bar_Height(void)
 {
     if (!gMode) return 0;
-    if (gMode == 'H') return kTitleH + kHelpBody + kRowH + 1;
+    if (gMode == 'H') return kTitleH + (gHelpFolded ? 0 : kHelpBody) + kRowH + 1;
     if (gMode == 'f' && gWithRepl) return kTitleH + 2 * kRowH + 1;
     return kTitleH + kRowH + 1;
 }
-static short FindTop(void) { return gMode == 'H' ? kTitleH + kHelpBody : kTitleH; }
+static short FindTop(void) { return gMode == 'H' && !gHelpFolded ? kTitleH + kHelpBody : kTitleH; }
 
 /* ---- drawing ------------------------------------------------------------ */
 
@@ -300,6 +303,55 @@ static void VersionLabel(unsigned char *t)
     NumToString(gVersN, n); Cat(t, n);
 }
 
+/* Help's disclosure triangle, at the right of its title bar: pointing
+   down while the text and QR code show, right when they're folded away
+   (as the Finder's list views fold a folder). */
+static void DrawFold(void)
+{
+    Rect r;
+    PolyHandle p;
+    short x, y, right = gWin->portRect.right;
+    SetRect(&gFoldR, right - 24, 2, right - 8, kTitleH - 2);
+    r = gFoldR; InsetRect(&r, -3, 0);
+    EraseRect(&r);
+    x = gFoldR.left + 3; y = gFoldR.top + 3;
+    p = OpenPoly();
+    if (gHelpFolded) { MoveTo(x + 2, y); LineTo(x + 8, y + 5); LineTo(x + 2, y + 10); LineTo(x + 2, y); }
+    else { MoveTo(x, y + 2); LineTo(x + 10, y + 2); LineTo(x + 5, y + 8); LineTo(x, y + 2); }
+    ClosePoly();
+    PaintPoly(p);
+    KillPoly(p);
+}
+
+/* Fold or unfold Help's header: the Search row slides up over the text
+   and code (or down to show them), a few quick steps, then the page is
+   drawn once below the bar's new edge. Remembered between launches. */
+static void ToggleHelpFold(void)
+{
+    static Prefs pr;
+    Rect r;
+    RgnHandle rg = NewRgn();
+    short k, step = 14, n = (kHelpBody + step - 1) / step;
+    SetPort(gWin);
+    for (k = 0; k < n && rg; k++) {
+        unsigned long t = TickCount();
+        short d = k == n - 1 ? kHelpBody - step * (n - 1) : step;
+        if (!gHelpFolded)                /* folding: the rows below move up */
+            SetRect(&r, 0, kTitleH, gWin->portRect.right, kTitleH + kHelpBody + kRowH + 1 - k * step);
+        else                             /* unfolding: they move down */
+            SetRect(&r, 0, kTitleH, gWin->portRect.right, kTitleH + kRowH + 1 + (k + 1) * step);
+        ScrollRect(&r, 0, gHelpFolded ? d : -d, rg);
+        while (TickCount() - t < 1) ;
+    }
+    if (rg) DisposeRgn(rg);
+    gHelpFolded = !gHelpFolded;
+    Prefs_Load(&pr);
+    pr.helpFolded = gHelpFolded;
+    Prefs_Save(&pr);
+    Ed_SetFrame(true, Bar_Height() - 20);   /* the page, under the new edge */
+    Bar_Draw();
+}
+
 void Bar_Draw(void)
 {
     Rect r;
@@ -313,6 +365,8 @@ void Bar_Draw(void)
         short qx = gWin->portRect.right - 12 - QR_Width(2);
         CStr("Help", t);
         TitleBar(t);
+        DrawFold();
+        if (!gHelpFolded) {
         UIFont(10, 0);                   /* Robert's words, beside the code */
         About_Wrap("Thank you for using Mac MD Write. The Product Guide and this "
                    "Help section are here to help you get unstuck with using the "
@@ -321,6 +375,7 @@ void Bar_Draw(void)
                    "\"Issue\" with your question, or feedback.",
                    14, kTitleH + 15, qx - 14 - 14, 13);
         QR_Draw(qx, kTitleH + 2, 2);
+        }
     } else if (gMode == 'h') {           /* a version: its date, where it sits */
         VersionLabel(lab);
         TitleBar(lab);
@@ -523,6 +578,10 @@ Boolean Bar_Help(void)
     long len;
     if (gMode == 'H') return true;
     if (gMode == 'f') { gMode = 0; gWithRepl = false; }
+    {   static Prefs pr;                 /* folded last time? */
+        Prefs_Load(&pr);
+        gHelpFolded = pr.helpFolded != 0;
+    }
     if (!Help_Build(&t, &len)) { SysBeep(1); return false; }
     if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
@@ -723,6 +782,10 @@ Boolean Bar_Click(Point pt, Boolean shift)
         if (gFocus != kFocusFind) Focus(kFocusFind);
         SetPort(gWin);
         TEClick(pt, shift, gFindTE);
+        return true;
+    }
+    if (gMode == 'H' && PtInRect(pt, &gFoldR)) {   /* Help: fold, unfold */
+        ToggleHelpFold();
         return true;
     }
     if (PtInRect(pt, &gCloseR)) {        /* the close box: as Esc */
