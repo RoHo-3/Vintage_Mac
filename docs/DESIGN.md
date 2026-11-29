@@ -452,13 +452,15 @@ Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
 
 Built for 0.06 (`src/stats.c`; how to add a milestone is at the top of
 it), under the principle "how we respect the people who write with it".
-- **Drawer row** "Stats for Writers ›" after History, with a dot when a
-  milestone is new; opening the blade clears it. Also Cmd-K.
+- **Drawer row** "Stats for Writers ›" after History, with a dot (left of
+  the ›) when a milestone is new; opening the blade clears it. Also Cmd-K.
 - **The blade:** any new milestone's note first (the 1,000-word thank-you
-  and request for feedback), then *All writing*: new words, time writing,
-  days written on, documents made, goals met, cuts kept, the longest
-  sitting (words, time); *Milestones*: each reached, with its date, new
-  ones bold; *By writing*: each writing's words and time.
+  and request for feedback), then three sections, each heading in bold
+  black after a blank line (no rules: nothing should read as part of the
+  section above). *All writing*: new words, time writing, days written
+  on, documents made, goals met, cuts kept, most words in a sitting,
+  longest sitting. *Milestones reached*: each, with the day, new ones
+  bold. *Each writing*: "Product Guide · 132 words, 15 min".
 - **Counting:** totals that only grow, kept in the preferences; each
   writing's own in an invisible "Writing Stats" file in its folder (it
   travels with it). Written at most every two minutes at a pause, when
