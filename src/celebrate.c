@@ -63,6 +63,8 @@ static Str63     gLine1, gLine2;
 static SndChannelPtr gChan;
 static Handle    gDing;
 
+static void PrefsIn(void);              /* (below, with the decks) */
+
 /* ---- drawing helpers ------------------------------------------------- */
 
 static void Words(short y)

@@ -1,8 +1,8 @@
 /* The celebration bell: a short struck-bell tone synthesized for this
-   app (11025 Hz, 8-bit, 0.7 s). Format 2 (no synthesizer spec: the
+   app (11127 Hz, the Mac's own 11k rate, 8-bit, 0.7 s). Format 2 (no synthesizer spec: the
    channel it plays on already has the sampled-sound one), one bufferCmd. */
 data 'snd ' (128, "Ding", purgeable) {
-	$"000200000001805100000000000E0000000000001E262B110000000000000000"
+	$"000200000001805100000000000E0000000000001E262B7745D1000000000000"
 	$"0000003C80818183797E7C8A887D74638186A78A7962659696AC635A457BB3B1"
 	$"AE4E614FA6AE986E276A6FDAA694584E968BBD515D3B87BCACA73B6C5EC4AF86"
 	$"4E14738BF6A882373E99A9DB5E4F186EB8C9C84F603CA7A8A16F2C696CD69D98"
