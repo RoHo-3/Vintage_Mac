@@ -420,7 +420,7 @@ Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
   s, the last frame held 3 s, then the page underneath comes back. Words
   in plain Geneva 9: the picture leads. Typing is never blocked: each frame is drawn
   between keystrokes from the idle loop, off-screen, and copied in one
-  step; the bell plays on its own sound channel (an original 0.7 s bell,
+  step; the bell plays in the background (an original 0.7 s bell,
   `snd ` 128).
 - **Variety:** the animations are one table; goals deal from a shuffled
   deck of the goal animations (no repeat until all have played; the deck
@@ -438,9 +438,12 @@ Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
   they fit inside the ribbon banner. Milestones name the milestone.
 - **No hitch:** nothing is read from disk at the moment a goal is met. The
   decks and the setting are read at launch and written at the next pause;
-  the bell is loaded at launch. Only one sound channel is ever open (a
-  second one crashed a compact Mac's Sound Manager). The bell is 11127 Hz,
-  the Mac's own rate.
+  the bell is made ready at launch. **The bell rings through the Sound
+  Driver** (.Sound, free-form, asynchronous), as the compact Macs' ROM
+  plays sound, at the driver's own 22254 Hz (snd 128, 11127 Hz, doubled
+  and smoothed once at launch). The app never opens a Sound Manager
+  channel: its background play was silent under emulation, its plain
+  play stops everything for 0.7 s, and two routes at once crashed.
 - **Settings › Celebrations** (a checkbox): off is Quiet: no bell, no
   square; the footer still says the goal was met.
 - **Celebration Gallery** (Cmd-K), test builds only, behind
