@@ -264,11 +264,11 @@ static void Celebrate(void)
 {
     unsigned char d[48];
     gRollStart = TickCount();
-    Stats_GoalMet();
     d[0] = 0;
     AppendNum(d, gGoalTarget, true);
     AppendStr(d, gGoalKind == 'w' ? " new words" : (gGoalTarget == 1 ? " minute" : " minutes"));
-    Cel_Goal(d);
+    Cel_Goal(d);                         /* first: a milestone this unlocks */
+    Stats_GoalMet();                     /* then waits quietly in Stats */
 }
 
 #define kRollTicks 24                    /* the roll: 12 px, a pixel per 2 ticks */

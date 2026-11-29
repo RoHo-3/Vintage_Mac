@@ -932,7 +932,7 @@ void Cel_SetQuiet(Boolean quiet)
 
 void Cel_Goal(const unsigned char *detail)
 {
-    if (Cel_Quiet()) return;
+    if (Cel_Quiet() || gAnim >= 0) return;   /* one show at a time */
     CStr("Goal met!", gLine1);
     BlockMove(detail, gLine2, detail[0] + 1);
     Ding();
