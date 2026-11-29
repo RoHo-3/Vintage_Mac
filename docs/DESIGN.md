@@ -50,6 +50,19 @@ the name becomes an editable field right where it sits, its text already
 selected so typing replaces it. **Return** confirms, **Esc** cancels and
 leaves things as they were. There are no naming dialogs or pop-ups.
 
+## Principle: how we respect the people who write with it
+
+The rule I'd hold to: celebrate what the writer did, add up totals that
+only grow, and never take anything away. That means no streaks to lose, no
+daily check-ins, no reminders, no comparing with other people, and no
+countdowns. Each moment is rare, says so once, and then sits quietly in
+Stats.
+
+In practice: celebrations (Focus goals, Stats for Writers milestones) can
+be turned to Quiet in Settings; nothing asks for attention when the app
+isn't being used; and anything the app counts is the writer's own, shown
+only to them.
+
 ## 1. Platform
 
 | Decision | Value |
