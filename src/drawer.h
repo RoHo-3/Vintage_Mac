@@ -30,4 +30,7 @@ void    Drawer_Click(Point local, EventRecord *ev);
 void    Drawer_OpenByHover(void);   /* the pointer rested on the hamburger */
 void    Drawer_Idle(void);          /* closes a hover-opened drawer the pointer left */
 
+void Drawer_GalleryIdle(void);         /* the gallery returns after a play */
+void Drawer_GalleryCancel(void);
+
 #endif

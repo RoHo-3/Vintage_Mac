@@ -21,6 +21,7 @@ const char *Cel_Name(short i);
 Boolean     Cel_Active(void);
 Boolean     Cel_JustPlayed(void);                      /* one played moments ago */
 void        Cel_Idle(void);                            /* steps the frames */
+void        Cel_BellNote(unsigned char *out);          /* the gallery: what the bell did */
 void        Cel_Redraw(void);                          /* after an update */
 void        Cel_Stop(void);
 Boolean     Cel_Quiet(void);                           /* Settings: Quiet */

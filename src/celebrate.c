@@ -26,6 +26,7 @@
  *   preferences between launches. Milestones do the same with theirs.
  */
 #include "celebrate.h"
+#include <TextUtils.h>
 #include "editor.h"
 #include "findbar.h"
 #include "files.h"
@@ -573,19 +574,50 @@ static void Place(void)
         SetRect(&gAt, right - kSq, top, right, top + kSq);
 }
 
+/* What the bell last did, for the test gallery's top line:
+   0 not tried, 1 played, else what stopped it. */
+static short gDingNote;
+static OSErr gDingErr;
+
 static void Ding(void)
 {
+    OSErr e;
     if (!gDing) {
         gDing = GetResource('snd ', 128);
-        if (!gDing) return;
+        if (!gDing) { gDingNote = 2; gDingErr = ResError(); SysBeep(1); return; }
         HNoPurge(gDing);
     }
-    if (!gChan && SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL) != noErr) {
+    if (!gChan && (e = SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL)) != noErr) {
         gChan = NULL;
+        gDingNote = 3; gDingErr = e;
+        SysBeep(1);
         return;
     }
     HLock(gDing);
-    SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
+    e = SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
+    if (e != noErr) { gDingNote = 4; gDingErr = e; SysBeep(1); return; }
+    gDingNote = 1;
+}
+
+/* "bell: played" / "bell: no sound resource (-192)" ... */
+void Cel_BellNote(unsigned char *out)
+{
+    static const char *what[] = { "not tried yet", "played", "no resource",
+                                  "no channel", "refused" };   /* fits a Str31 row */
+    const char *w = what[gDingNote];
+    short n = 0;
+    const char *pre = "Bell: ";
+    while (*pre) out[++n] = *pre++;
+    while (*w) out[++n] = *w++;
+    if (gDingNote >= 2) {
+        Str15 num;
+        short k;
+        NumToString(gDingErr, num);
+        out[++n] = ' '; out[++n] = '(';
+        for (k = 1; k <= num[0]; k++) out[++n] = num[k];
+        out[++n] = ')';
+    }
+    out[0] = (unsigned char)n;
 }
 
 static void Start(short i)

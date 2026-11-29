@@ -74,6 +74,8 @@ static short     gDepth = 1;             /* blades in the stack; [0] is the draw
 static Row       gRows[kMaxRows];
 static short     gRowN;
 static Str63     gBladeTitle;
+static Boolean   gGalleryBack;           /* reopen the gallery when it ends */
+static short     gGallerySel, gGalleryTop;
 static Boolean   gWords = true, gClock = true;   /* mirrors the Settings */
 
 /* ---- helpers ------------------------------------------------------------ */
@@ -510,6 +512,8 @@ static void BuildRows(void)
         {
             short i;
             AddRow("Test builds only", aNone, 0);
+            r = AddRow("", aNone, 0);    /* what the bell last did */
+            Cel_BellNote(r->text);
             AddRow("Bell only", aCelPlay, -1);   /* the sound, alone */
             for (i = 0; i < Cel_Count(); i++) {
                 r = AddRow("", aCelPlay, i);
@@ -930,9 +934,12 @@ static void Activate(short i)
         r->checked = !Cel_Quiet();
         Drawer_Draw();
         break;
-    case aCelPlay:                       /* the gallery: play it on the page */
+    case aCelPlay:                       /* the gallery: play it on the page, */
+        gGallerySel = gStack[gDepth - 1].sel;   /* then come back to this row */
+        gGalleryTop = gStack[gDepth - 1].top;
         Drawer_Close();
         Cel_Play((short)r->arg);
+        gGalleryBack = true;
         break;
     case aAbout:
         Drawer_Close();
@@ -1032,6 +1039,21 @@ void Drawer_Close(void)
 }
 
 Boolean Drawer_IsOpen(void) { return gOpen; }
+
+/* The gallery stays put while testing: after a celebration it played ends,
+   the gallery opens again on the same row, until Esc. A key or click
+   during the animation means the writer moved on: no return. */
+void Drawer_GalleryCancel(void) { gGalleryBack = false; }
+
+void Drawer_GalleryIdle(void)
+{
+    if (!gGalleryBack || gOpen || Cel_Active()) return;
+    gGalleryBack = false;
+    Drawer_OpenBlade('g');
+    gStack[gDepth - 1].sel = gGallerySel;
+    gStack[gDepth - 1].top = gGalleryTop;
+    DrawTop();
+}
 
 static void MoveSel(short d)
 {

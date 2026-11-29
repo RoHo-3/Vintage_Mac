@@ -225,6 +225,7 @@ static void InitToolbox(void)
     InitDialogs(NULL);
     FlushEvents(everyEvent, 0);
     InitCursor();
+    gIBeam = false;          /* the arrow: the tracker follows */
 }
 
 static Boolean HasWaitNextEvent(void)
@@ -252,7 +253,8 @@ static void UpdateCursor(void)
     Point pt;
     Boolean inText;
     GetMouse(&pt);
-    inText = !Lib_IsOpen() && !Drawer_IsOpen() && pt.h >= kLeftEdge - 4 && pt.h <= kTextRight + 4
+    inText = !Lib_IsOpen() && !Drawer_IsOpen() && !Palette_IsOpen() && !About_IsOpen()
+          && pt.h >= kLeftEdge - 4 && pt.h <= kTextRight + 4
           && pt.v >= 0 && pt.v < gWindow->portRect.bottom;
     if (inText && !gIBeam) {
         CursHandle h = GetCursor(kIBeamCursor);
@@ -324,10 +326,12 @@ void App_MoveLibrary(void)
     SetCursor(*GetCursor(watchCursor));  /* another disk: copying takes a while */
     if (!Files_MoveLibrary(reply.vRefNum, reply.fName)) {
         InitCursor();
+        gIBeam = false;          /* the arrow: the tracker follows */
         SysBeep(1);                      /* inside itself, a name taken, disk full */
         return;
     }
     InitCursor();
+    gIBeam = false;          /* the arrow: the tracker follows */
     {
         unsigned long clock = Chrome_ClockStart();   /* the session goes on */
         Files_CloseAll();                /* let go of the old folders */
@@ -361,6 +365,7 @@ void App_BackupLibrary(void)
     SetCursor(*GetCursor(watchCursor));  /* copying can take a while */
     ok = Files_BackupLibrary(reply.vRefNum, reply.fName);
     InitCursor();
+    gIBeam = false;          /* the arrow: the tracker follows */
     if (!ok) SysBeep(1);                 /* inside itself, a name taken, disk full */
 }
 
@@ -735,8 +740,12 @@ int main(void)
             SystemTask();
             gotEvent = GetNextEvent(everyEvent, &ev);
         }
-        if (gotEvent)
+        if (gotEvent) {
+            if (Cel_Active() && (ev.what == keyDown || ev.what == mouseDown))
+                Drawer_GalleryCancel();  /* writing again: the gallery stays shut */
             HandleEvent(&ev);
+        }
+        Drawer_GalleryIdle();
         UpdateCursor();
         if (Cel_Active() && (Lib_IsOpen() || Drawer_IsOpen() || Palette_IsOpen() || About_IsOpen()))
             Cel_Stop();                  /* the page is covered: no animation */
