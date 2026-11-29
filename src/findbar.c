@@ -24,7 +24,6 @@
 #include <Fonts.h>
 #include <Events.h>
 #include <Memory.h>
-#include <Scrap.h>
 #include <TextUtils.h>
 #include <ToolUtils.h>
 
