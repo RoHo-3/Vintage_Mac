@@ -261,12 +261,12 @@ static void Ding(void)
         if (!gDing) return;
         HNoPurge(gDing);
     }
-    if (!gChan && SndNewChannel(&gChan, sampledSynth, initMono, NULL) != noErr) {
+    if (!gChan && SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL) != noErr) {
         gChan = NULL;
         return;
     }
     HLock(gDing);
-    SndPlay(gChan, (SndListHandle)gDing, true);   /* async: typing goes on */
+    SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
 }
 
 static void Start(short i)
