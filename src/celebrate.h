@@ -26,5 +26,6 @@ void        Cel_Redraw(void);                          /* after an update */
 void        Cel_Stop(void);
 Boolean     Cel_Quiet(void);                           /* Settings: Quiet */
 void        Cel_SetQuiet(Boolean quiet);
+void        Cel_Quit(void);                            /* stop the bell (quitting) */
 void        Cel_Flush(void);                           /* at a pause, at quit */
 #endif

@@ -527,8 +527,6 @@ static void BuildRows(void)
             r = AddRow("", aNone, 0);    /* what the bell last did */
             Cel_BellNote(r->text);
             AddRow("Bell only", aCelPlay, -1);   /* the sound, alone */
-            AddRow("Bell, the plain way", aCelPlay, -2);   /* (a test: Snow) */
-            AddRow("Bell, the Sound Driver", aCelPlay, -3);
             for (i = 0; i < Cel_Count(); i++) {
                 r = AddRow("", aCelPlay, i);
                 CStr(Cel_Name(i), r->text);

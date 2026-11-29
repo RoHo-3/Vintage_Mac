@@ -62,10 +62,11 @@ static short     gAnim = -1, gFrame;
 static unsigned long gNext, gEnd, gLastEnd;   /* gLastEnd: when one last ended */
 static Rect      gAt;                    /* where it is on the page */
 static Str63     gLine1, gLine2;
-static SndChannelPtr gChan;
-static Handle    gDing;
+static Ptr       gBell;                  /* the bell, ready for the Sound Driver */
+static long      gBellLen;
 
 static void PrefsIn(void);              /* (below, with the decks) */
+static void MakeBell(void);             /* (below, with the bell) */
 
 /* ---- drawing helpers ------------------------------------------------- */
 
@@ -730,8 +731,7 @@ void Cel_Init(WindowPtr w)
     gPortOK = true;
     SetPort(gWin);
     PrefsIn();                           /* now, not at the goal */
-    gDing = GetResource('snd ', 128);    /* the bell, in memory (7.7 KB) */
-    if (gDing) HNoPurge(gDing);
+    MakeBell();                          /* the bell, ready to ring (15 KB) */
 }
 
 Boolean Cel_Active(void) { return gAnim >= 0; }
@@ -812,33 +812,64 @@ static void Place(void)
 static short gDingNote;
 static OSErr gDingErr;
 
+/* The bell rings through the Sound Driver (.Sound), as the compact Macs'
+   ROM itself plays sound: a free-form record written asynchronously, so
+   typing goes on. Only this route: the Sound Manager's background channel
+   is silent on a compact Mac under emulation, its plain SndPlay stops
+   everything for 0.7 s, and two routes at once crashed (bus errors in
+   157 and 178). snd 128 is 11127 Hz; it's doubled to 22254 Hz once at
+   launch (smoothed between samples) so the driver plays it at its own
+   rate instead of stretching it (that was raspy). */
+static void MakeBell(void)
+{
+    Handle h;
+    long n, k;
+    unsigned char *src, *dst;
+    if (gBell) return;
+    h = GetResource('snd ', 128);
+    if (!h) { gDingNote = 2; gDingErr = ResError(); return; }
+    n = 7718;                            /* its sound header's length */
+    if (GetHandleSize(h) < 36 + n) { ReleaseResource(h); gDingNote = 2; return; }
+    gBellLen = 6 + 2 * n;
+    gBell = NewPtr(gBellLen);
+    if (!gBell) { ReleaseResource(h); gDingNote = 2; gDingErr = memFullErr; return; }
+    ((short *)gBell)[0] = 0;             /* ffMode */
+    *(long *)(gBell + 2) = 0x00010000L;  /* 1.0: the driver's own 22254 Hz */
+    HLock(h);
+    src = (unsigned char *)*h + 36;      /* after the 36 bytes of headers */
+    dst = (unsigned char *)gBell + 6;
+    for (k = 0; k < n; k++) {
+        unsigned short a = src[k], b = k + 1 < n ? src[k + 1] : 0x80;
+        dst[2 * k] = (unsigned char)a;
+        dst[2 * k + 1] = (unsigned char)((a + b) / 2);   /* halfway between */
+    }
+    HUnlock(h);
+    ReleaseResource(h);                  /* (7.7 KB back) */
+}
+
+static ParamBlockRec gBellPB;            /* in use until the bell has rung */
+
+/* Quitting: the driver mustn't go on reading the bell from freed memory. */
+void Cel_Quit(void)
+{
+    if (gBellPB.ioParam.ioResult > 0) KillIO(-4);
+}
+
 static void Ding(Boolean mayWait)
 {
-    OSErr e;
-    if (!gDing) {
-        gDing = GetResource('snd ', 128);
-        if (!gDing) { gDingNote = 2; gDingErr = ResError(); return; }
-        HNoPurge(gDing);
-    }
-    HLock(gDing);
-    /* Never two sound channels at once: a compact Mac's Sound Manager has
-       one sampled-sound voice, and a second channel on top of an open one
-       crashes it (bus error, build 157). Any fallback closes ours first. */
-    if (!gChan && (e = SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL)) != noErr) {
-        gChan = NULL;                    /* no channel: play it the plain way, */
-        gDingNote = 3; gDingErr = e;     /* as the Sound control panel does; */
-        if (mayWait) SndPlay(NULL, (void *)gDing, false);   /* (it waits 0.7 s: */
-        return;                          /* never while someone is typing) */
-    }
-    e = SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
-    if (e != noErr) {
-        gDingNote = 4; gDingErr = e;
-        SndDisposeChannel(gChan, true);  /* ours closed, then the plain way */
-        gChan = NULL;
-        if (mayWait) SndPlay(NULL, (void *)gDing, false);
-        return;
-    }
-    gDingNote = 1;
+#define pb gBellPB
+    (void)mayWait;
+    MakeBell();
+    if (!gBell) return;
+    if (pb.ioParam.ioResult > 0) return; /* still ringing: once is enough */
+    pb.ioParam.ioCompletion = NULL;
+    pb.ioParam.ioRefNum = -4;            /* the .Sound driver */
+    pb.ioParam.ioBuffer = gBell;
+    pb.ioParam.ioReqCount = gBellLen;
+    pb.ioParam.ioPosMode = 0;
+    gDingErr = PBWriteAsync(&pb);
+    gDingNote = gDingErr == noErr ? 1 : 4;
+#undef pb
 }
 
 /* "bell: played" / "bell: no sound resource (-192)" ... */
@@ -1017,39 +1048,6 @@ void Cel_Milestone(const unsigned char *title)
 
 void Cel_Play(short i)                   /* the Celebration Gallery */
 {
-    if (i == -3) {                       /* test: the Sound Driver, the way the */
-        static ParamBlockRec pb;         /* Plus's own ROM plays sound: free-form, */
-        static Ptr ff;                   /* asynchronous, no Sound Manager */
-        if (gChan) { SndDisposeChannel(gChan, true); gChan = NULL; }
-        if (pb.ioParam.ioResult > 0) return;          /* still ringing */
-        if (!ff && gDing) {              /* mode, rate, then the samples */
-            long n = 7718;               /* (snd 128: its sound header's length) */
-            ff = NewPtr(6 + n);
-            if (ff) {
-                ((short *)ff)[0] = 0;                         /* ffMode */
-                *(long *)(ff + 2) = 0x00008000L;              /* 11127 Hz: half of 22254 */
-                BlockMove(*gDing + 36, ff + 6, n);            /* after the 36-byte headers */
-            }
-        }
-        if (!ff) { gDingNote = 2; return; }
-        pb.ioParam.ioCompletion = NULL;
-        pb.ioParam.ioRefNum = -4;        /* the .Sound driver */
-        pb.ioParam.ioBuffer = ff;
-        pb.ioParam.ioReqCount = 6 + 7718;
-        pb.ioParam.ioPosMode = 0;
-        gDingErr = PBWriteAsync(&pb);
-        gDingNote = gDingErr == noErr ? 1 : 4;
-        return;
-    }
-    if (i == -2) {                       /* test: the plain way, as the Sound */
-        if (gChan) { SndDisposeChannel(gChan, true); gChan = NULL; }   /* control */
-        if (gDing) {                     /* panel plays (never two channels) */
-            HLock(gDing);
-            gDingErr = SndPlay(NULL, (void *)gDing, false);
-            gDingNote = gDingErr == noErr ? 1 : 4;
-        }
-        return;
-    }
     if (i < 0) { Ding(true); return; }       /* "Bell only": the sound on its own */
     GoalWords();
     Start(i);                            /* silent: picture and sound apart */

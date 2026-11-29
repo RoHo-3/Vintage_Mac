@@ -780,6 +780,7 @@ int main(void)
     }
     Stats_Flush(true);           /* what Stats for Writers hasn't written */
     Cel_Flush();
+    Cel_Quit();
     Files_CloseAll();            /* no folder left "busy" for the Finder */
     Chrome_ShowMenuBar();
     return 0;
