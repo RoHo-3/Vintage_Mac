@@ -421,7 +421,7 @@ static void BuildStats(void)
             n++;
         }
     if (!n) AddRow("None yet: keep writing", aInfo, 0);
-    Heading("Each writing");
+    Heading("Your writings");
     items = (DirItem *)NewPtr(sizeof(DirItem) * kMaxItems);
     if (!items) return;
     Files_ProjectsDir(&vol, &proj);
@@ -431,14 +431,17 @@ static void BuildStats(void)
         unsigned char v[32], t[32];
         if (!items[i].isFolder) continue;
         if (!Stats_ForWriting(vol, items[i].dirID, &w, &secs, &days) || (!w && !secs)) continue;
-        r = AddRow("", aInfo, 0);
+        r = AddRow("", aInfo, 0);        /* two lines (the comp): the name, */
         if (!r) break;
         CopyP(items[i].name, r->text, 31);
         Commas(w, v);
         TimeText(secs, t);
-        CStrCat(v, w == 1 ? " word, " : " words, ");
+        CStrCat(v, w == 1 ? " word \245 " : " words \245 ");   /* (\245: a bullet) */
         { short k; for (k = 1; k <= t[0] && v[0] < 30; k++) v[++v[0]] = t[k]; }
-        CopyP(v, r->value, 31);
+        r = AddRow("", aInfo, 0);        /* then its words and time, indented */
+        if (!r) break;
+        CopyP(v, r->text, 31);
+        r->indent = 1;
     }
     DisposePtr((Ptr)items);
 }

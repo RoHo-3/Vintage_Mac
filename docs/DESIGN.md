@@ -3,6 +3,18 @@
 Living record of design decisions. Pixel values assume the 512×342, 72 ppi,
 1-bit screen of the compact Macs (1 pt = 1 px).
 
+## The four spaces (Robert, 0.06)
+
+Mac MD Write has four kinds of space, and each keeps its own look:
+- **The writing canvas:** the page, quiet, nothing over it but the strip
+  and footer when asked for.
+- **The Library space:** the full-screen Library.
+- **The Drawer and its blades:** panels that slide over a dimmed page.
+- **The Companion Tools & Features canvas:** the faux-window (Find, Find
+  and Replace, History, Help): a System 6 title bar, a panel of fields
+  and push buttons, the page framed with a modal dialog's border. We own
+  this look: new companion features (Stats for Writers next) come here.
+
 ## Principle: a quiet app
 
 The app stays silent by default so writing stays distraction-free.
@@ -477,7 +489,9 @@ it), under the principle "how we respect the people who write with it".
   section above). *All writing*: new words, time writing, days written
   on, documents made, goals met, cuts kept, most words in a sitting,
   longest sitting. *Milestones reached*: each, with the day, new ones
-  bold. *Each writing*: "Product Guide · 132 words, 15 min".
+  bold. *Your writings*: each writing's name, then its words and time on
+  an indented line under it ("132 words • 15 min"). Approved for the MVP
+  from the month-in comp; v.next moves it to the companion window.
 - **Counting:** totals that only grow, kept in the preferences; each
   writing's own in an invisible "Writing Stats" file in its folder (it
   travels with it). Written at most every two minutes at a pause, when

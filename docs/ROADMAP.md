@@ -376,6 +376,10 @@ Launch got slower around builds 81-90. Before changing anything, measure:
 
 ## Readying for release
 
+- **Product Guide and Help explain the four spaces** (Robert, 0.06): the
+  writing canvas, the Library space, the Drawer and its blades, and the
+  Companion Tools & Features canvas, as DESIGN names them.
+
 - **Turn off the Celebration Gallery:** set `kCelebrationGallery` to 0 in
   celebrate.h after the final polish of the celebrations (it's for judging
   them in test builds only).
@@ -453,6 +457,11 @@ Launch got slower around builds 81-90. Before changing anything, measure:
   localization planned. Plural rules are the same across those.
 
 ## v.next feature conversations
+
+- **Stats for Writers in the companion window** (Robert, 0.06 review): move
+  it from a drawer blade to the faux-window used by Find, History and Help,
+  for the room to show stronger visuals. The MVP blade (as in the
+  month-in comp) stays for v1.
 
 Tabled for after v1; each needs a design talk before any code.
 
