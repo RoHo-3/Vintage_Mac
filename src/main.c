@@ -449,6 +449,7 @@ static void DoCommandKey(EventRecord *ev)
     }
     if (c == '?' || (shift && c == '/')) { Bar_Help(); return; }   /* Cmd-? */
     if (c == 'f') { Bar_OpenFind(); return; }                 /* Cmd-F */
+    if (c == '[') { Link_Back(); return; }                    /* Cmd-[: back along links */
     if (c == 'g') { Bar_Next(shift ? -1 : 1); return; }       /* Cmd-G, Cmd-Shift-G */
     if (c == '<' || c == '>' || (shift && (c == ',' || c == '.'))) {
         Bar_Step((c == '<' || c == ',') ? -1 : 1);            /* History: older, newer */

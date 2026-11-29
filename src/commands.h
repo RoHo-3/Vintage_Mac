@@ -18,7 +18,7 @@ enum {
     cLibrary, cNew, cSave,
     cBigger, cSmaller, cNextFont, cWords, cClock, cDrawer, cSettings,
     cTiming, cQuit,
-    cNextTK, cInsertTK,
+    cNextTK, cInsertTK, cBack,
     cFocusMinutes, cFocusWords, cFocusClear, cHistory,
     cFootnote, cJumpFootnote, cFollowLink, cCuts,
     cFind, cFindAgain, cFindPrev, cReplace, cReplaceAll, cVerOlder, cVerNewer, cVerNow, cVerCopy,

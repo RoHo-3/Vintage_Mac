@@ -12,6 +12,7 @@
 #include "document.h"
 #include "files.h"
 #include "chrome.h"
+#include "editor.h"
 #include <Files.h>
 #endif
 
@@ -103,6 +104,38 @@ static void Say(const char *a, const unsigned char *name)
     Chrome_ShowMessage(m, 3);
 }
 
+typedef struct {
+    short vol;
+    long  dir;
+    Str31 name;
+    long  caret;
+} BackStop;
+#define kBackMax 8
+static BackStop gBack[kBackMax];
+static short gBackN;
+
+static Boolean Here(BackStop *b)
+{
+    const unsigned char *n = Doc_Name();
+    long a, e;
+    if (!n || !n[0] || !Doc_Location(&b->vol, &b->dir)) return false;
+    BlockMoveData(n, b->name, (n[0] > 31 ? 31 : n[0]) + 1);
+    if (n[0] > 31) b->name[0] = 31;
+    Ed_SelRange(&a, &e);
+    b->caret = a;
+    return true;
+}
+
+static void Push(const BackStop *b)
+{
+    if (gBackN == kBackMax) {            /* full: the oldest stop goes */
+        short k;
+        for (k = 1; k < kBackMax; k++) gBack[k - 1] = gBack[k];
+        gBackN--;
+    }
+    gBack[gBackN++] = *b;
+}
+
 Boolean Link_Follow(const char *url)
 {
     short vol, wd, at = 0;
@@ -132,6 +165,32 @@ Boolean Link_Follow(const char *url)
     if (!have) { Say("Link not found", NULL); return false; }   /* "#part" alone */
     if (!Files_Exists(vol, dir, last)) { Say("No document named ", last); return false; }
     if (!Files_WDFor(vol, dir, &wd)) return false;
-    return Doc_OpenAt(last, wd);
+    {   BackStop here;                   /* where we were, for Back */
+        Boolean ok = Here(&here);
+        if (!Doc_OpenAt(last, wd)) return false;
+        if (ok) Push(&here);
+    }
+    return true;
 }
+
+/* ---- Back (Cmd-[): the way back along followed links ------------------ */
+
+/* Back: the document you followed a link from, the cursor where it was.
+   Up to eight stops; the oldest go first. */
+Boolean Link_Back(void)
+{
+    BackStop b;
+    short wd;
+    if (!gBackN) { Say("Nothing to go back to", NULL); return false; }
+    b = gBack[--gBackN];
+    if (!Files_Exists(b.vol, b.dir, b.name) || !Files_WDFor(b.vol, b.dir, &wd)) {
+        Say("Can't find ", b.name);
+        return false;
+    }
+    if (!Doc_OpenAt(b.name, wd)) return false;
+    Ed_Select(b.caret, b.caret);
+    return true;
+}
+
+Boolean Link_CanGoBack(void) { return gBackN > 0; }
 #endif

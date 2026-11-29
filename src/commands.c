@@ -29,6 +29,7 @@ static const Command kCommands[] = {
     { cVerNewer,    "Navigate", "Newer Version",        "history step forward later",                 "Cmd->", "While reading a past version: the one after it." },
     { cVerNow,      "Navigate", "Back to Now",          "history live current leave version",         "Esc", "Leave the past version; back to your writing." },
     { cVerCopy,     "Navigate", "Open Version as a Copy", "history restore duplicate keep old",       "", "Open the version you're reading as a new document beside this one." },
+    { cBack,        "Navigate", "Back",                 "return previous link followed go back", "Cmd-[", "Back to where you were before following a link." },
     { cNextTK,      "Navigate", "Next TK",              "placeholder to come todo fill in later find mark xxx", "", "Show every TK in the find bar and go to the next one." },
     { cSections,    "Navigate", "Go to Section\311",    "headings outline jump contents toc chapter",  "", "Jump to a heading." },
     { cNextSection, "Navigate", "Next Section",         "heading down forward jump chapter",           "", "Move to the next heading." },
@@ -135,6 +136,8 @@ Boolean Cmd_Available(short id)
         return Chrome_GoalKind() != 0;
     case cHistory:
         return Doc_HasFile();
+    case cBack:
+        return Link_CanGoBack();
     case cReplaceAll:
         return Bar_IsOpen() && !Bar_IsViewing();
     case cVerOlder: case cVerNewer: case cVerNow: case cVerCopy:
@@ -266,6 +269,7 @@ void Cmd_Run(short id)
     case cSettings:    Drawer_OpenBlade('t'); break;
     case cTiming:      App_ShowLaunchTiming(); break;
     case cNextTK:      Bar_NextTK(); break;          /* the find bar, TK mode */
+    case cBack:        Link_Back(); break;
     case cTplArticle: case cTplBook: case cTplEssay:
     case cTplJournal: case cTplScript: case cTplStory:
         if (!Lib_NewFromTemplateNamed(TemplateName(id))) SysBeep(1);
