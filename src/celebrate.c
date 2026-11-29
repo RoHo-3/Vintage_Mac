@@ -166,13 +166,18 @@ static void A_Confetti(short f)
     short k;
     Rect r;
     for (k = 0; k < 18; k++) {
-        short x = kX[k], y = kY[k] + f * 5;
-        if (y < 2 || y > 90) continue;
-        if (k % 3 == 0) { SetRect(&r, x, y, x + 4, y + 5); FrameRect(&r); }
-        else if (k % 3 == 1) { MoveTo(x, y); LineTo(x + 3, y + 2); }
-        else { Dot(x, y); Dot(x + 1, y + 1); }
+        short x = kX[k], y = kY[k] + f * 6, ground = 90 - (k % 4);   /* a loose pile */
+        Boolean down = y >= ground;
+        if (down) y = ground;
+        else x += ((f + k) & 2) ? 1 : -1;    /* flutter on the way */
+        if (y < 2) continue;
+        if (k % 3 == 0) {                /* a little page; lies flat when down */
+            if (down) SetRect(&r, x, y + 2, x + 5, y + 4); else SetRect(&r, x, y, x + 4, y + 5);
+            FrameRect(&r);
+        } else if (k % 3 == 1) { MoveTo(x, y); LineTo(x + 3, down ? y : y + 2); }
+        else { Dot(x, y); Dot(x + 1, down ? y : y + 1); }
     }
-    if (f >= 8) Words(44);
+    if (f >= 30) Words(44);              /* when it has all come down */
 }
 
 /* ---- the fourteen added for 0.06 (Robert's picks) --------------------- */
@@ -261,19 +266,25 @@ static void A_Stars(short f)
 
 
 /* A small rocket lifts off on a dotted trail. */
+static void PolyN(const short *p, short n, char mode);
+
 static void A_Rocket(short f)
 {
     short y = 70 - (f * f) / 6, k;
     Rect r;
+    if (f >= 12) Words(40);              /* under the rocket, not over it */
     if (y > -24) {
-        Poly4(48, y - 14, 53, y - 6, 53, y + 10, 43, y + 10, false);
-        Poly4(48, y - 14, 43, y - 6, 43, y + 10, 43, y + 10, false);
+        static short p[10];
+        p[0] = 48; p[1] = y - 14; p[2] = 53; p[3] = y - 6; p[4] = 53; p[5] = y + 10;
+        p[6] = 43; p[7] = y + 10; p[8] = 43; p[9] = y - 6;
+        PolyN(p, 5, 'e');                /* solid: the words don't show through */
         MoveTo(43, y + 10); LineTo(39, y + 14); MoveTo(53, y + 10); LineTo(57, y + 14);
         SetRect(&r, 46, y - 2, 50, y + 2); FrameOval(&r);
-        for (k = y + 16; k < 92; k += 4) Dot(48 + ((k / 4) & 1), k);
+        for (k = y + 16; k < 92; k += 4)
+            if (f < 12 || k < 30 || k > 56)   /* (not through the words) */
+                Dot(48 + ((k / 4) & 1), k);
     }
     MoveTo(30, 92); LineTo(66, 92);
-    if (f >= 12) Words(40);
 }
 
 
@@ -569,7 +580,8 @@ static void A_Crane(short f)
         { -5, -5, 8, -5, -18, -16 },
         { -5, 2, 8, 2, 6, 26 },
         { -5, -5, 8, -5, -18, -16 } };
-    short x = 20 + (f < 13 ? f * 3 : 36 + (f - 13)), y = 50 + (f % 4 == 0 ? -3 : f % 4 == 2 ? 2 : 0);
+    short x = -26 + f * 8,               /* in from the left, out the right */
+           y = 50 + (f % 4 == 0 ? -3 : f % 4 == 2 ? 2 : 0);
     short w = f >= 13 ? 1 : f % 4;       /* beats, then glides level */
     PenPat(&qd.gray); CraneShape(kFar[w], 3, x, y, 'p'); PenNormal();
     CraneShape(kFar[w], 3, x, y, 'f');
@@ -586,16 +598,16 @@ static void A_Crane(short f)
    folded behind each end, notched like a ribbon's cut end. */
 static void A_Banner(short f)
 {
-    short w = f < 9 ? 4 + f * 3 : 30;
+    short w = f < 9 ? 4 + f * 4 : 38;   /* wide enough for "500 new words" */
     static short p[10];
     Rect r;
     short s;
     for (s = -1; s <= 1; s += 2) {       /* the tails, behind and lower */
         short e = 48 + s * w;            /* the band's end */
         p[0] = e - s * 8;  p[1] = 40;
-        p[2] = e + s * 16; p[3] = 40;
-        p[4] = e + s * 9;  p[5] = 53;    /* the notch, the cut end */
-        p[6] = e + s * 16; p[7] = 66;
+        p[2] = e + s * 10; p[3] = 40;
+        p[4] = e + s * 5;  p[5] = 53;    /* the notch, the cut end */
+        p[6] = e + s * 10; p[7] = 66;
         p[8] = e - s * 8;  p[9] = 66;
         PolyN(p, 5, 'e');
         p[0] = e - s * 8; p[1] = 58; p[2] = e; p[3] = 58; p[4] = e - s * 8; p[5] = 66;
@@ -674,7 +686,7 @@ static void A_Globe(short f)
 static const Anim kAnims[] = {
     { "Paper out of the typewriter", 20, 7, kGoal,              A_Paper },
     { "Fireworks",                   22, 7, kGoal | kMilestone, A_Fireworks },
-    { "Confetti of pages",           20, 7, kGoal,              A_Confetti },
+    { "Confetti of pages",           33, 7, kGoal,              A_Confetti },
     { "Carriage return",             20, 7, kGoal,              A_Carriage },
     { "Typebars strike DONE",        22, 7, kGoal,              A_Typebars },
     { "Paper airplane",              20, 7, kGoal,              A_Plane },
