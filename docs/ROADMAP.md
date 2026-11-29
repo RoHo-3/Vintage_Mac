@@ -162,6 +162,12 @@ validates and adjusts.
   fields, buttons, labels and strip read like the Mac's own (System 6/7
   dialog fields and push buttons, Chicago where the Mac uses it), so
   0.08 validates the finished look on the SE/30.
+- **A transition from a blade to the companion window** (Robert, 0.06
+  review): going from the drawer (History's versions, Find…, Help) into
+  the Companion Tools & Features canvas is abrupt today. Design a short,
+  1-bit-friendly move, such as the blade closing as the title bar and
+  frame draw in, or a zoom-rect outline like the Finder's opening a
+  window, and keep it quick on an SE/30 (part of the native-look pass).
 - **Help that answers "How do I…"** (Robert, 0.06 review): map everyday
   phrasings to topics and commands, so "how do I make something bold",
   "back up my files" or "create a new template" find the right Help line
