@@ -615,8 +615,9 @@ static void A_Banner(short f)
         p[0] = e - s * 8; p[1] = 58; p[2] = e; p[3] = 58; p[4] = e - s * 8; p[5] = 66;
         PolyN(p, 3, 'p');                /* where it folds under: in shadow */
     }
-    SetRect(&r, 48 - w, 28, 48 + w, 59); EraseRect(&r); FrameRect(&r);
+    SetRect(&r, 48 - w, 28, 48 + w, 59); EraseRect(&r);
     if (f >= 9) Words(41);
+    FrameRect(&r);                       /* over the words: the band unbroken */
 }
 
 /* A walker climbs the ridge to the snowy peak and plants a flag. */
