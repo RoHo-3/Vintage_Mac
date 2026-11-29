@@ -220,7 +220,7 @@ void Pill_Init(WindowPtr w) { gWin = w; }
 void Pill_Show(void)
 {
     if (gShown) Pill_Hide();
-    if (!Ed_HasSelection()) return;
+    if (!Ed_HasSelection() || Ed_Viewing()) return;   /* read only: Cmd-C copies */
     OpenLevel(kTop);
 }
 
@@ -233,6 +233,7 @@ void Pill_Hide(void)
 
 void Pill_ShowAtCaret(void)
 {
+    if (Ed_Viewing()) return;            /* read only: nothing to format */
     if (gShown) Pill_Hide();
     OpenLevel(kCaret);
 }

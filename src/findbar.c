@@ -420,6 +420,7 @@ Boolean Bar_View(short i)
     if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
     if (!ShowVersion(i)) return false;
     BarOpen('h');
+    Chrome_HideForView();                /* no word count, clock or save dot */
     Focus(kFocusPage);                   /* reading first; Cmd-F to search */
     Bar_Draw();
     return true;
@@ -436,7 +437,7 @@ Boolean Bar_Help(void)
     if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
     BarOpen('H');
-    Chrome_HideForHelp();                /* no word count or clock on Help */
+    Chrome_HideForView();                /* no word count or clock on Help */
     gFind[0] = 0;
     SetFieldText(gFindTE, gFind);
     Ed_SetHighlight(gFind);

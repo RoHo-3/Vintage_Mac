@@ -436,6 +436,30 @@ static Boolean ParaDiffers(long ps)
     return false;
 }
 
+static Boolean gWantDiffs;              /* the view is a past version (below) */
+
+/* A past version (History): outside the column, the page is dimmed (the
+   same dither as under a blade), with two dotted lines at each edge of
+   the column. Drawn into each line as it's composed off-screen, so a
+   scroll copies it in with the line: nothing redraws on its own.
+   shift: screen y minus port y (the off-screen line starts at 0), to keep
+   the dither in phase from line to line. */
+static void Margins(short top, short bottom, short shift)
+{
+    Pattern p;
+    Rect r;
+    short k, xs[4];
+    if (bottom <= top) return;
+    for (k = 0; k < 8; k++) p.pat[k] = qd.gray.pat[(k + shift) & 7];
+    xs[0] = kLeft - 22; xs[1] = kLeft - 19;
+    xs[2] = kLeft + kColumnW + 16; xs[3] = kLeft + kColumnW + 19;
+    PenPat(&p);
+    SetRect(&r, 0, top, xs[0] - 2, bottom); PaintRect(&r);
+    SetRect(&r, xs[3] + 3, top, gWin->portRect.right - 2, bottom); PaintRect(&r);
+    for (k = 0; k < 4; k++) { SetRect(&r, xs[k], top, xs[k] + 1, bottom); PaintRect(&r); }
+    PenNormal();
+}
+
 static void DrawLine(long line, short y)
 {
     Rect r, dst;
@@ -465,6 +489,7 @@ static void DrawLine(long line, short y)
     }
     SetRect(&r, 0, y, gWin->portRect.right - 2, y + h);
     EraseRect(&r);
+    if (gViewing && gWantDiffs) Margins(y, y + h, screenY - y);
     if (line >= LY_Count())
         goto done;
 
@@ -589,8 +614,6 @@ static void DrawHairline(Boolean force)
     gThumb = thumb;
 }
 
-static Boolean gWantDiffs;              /* the view is a past version (below) */
-
 static void DrawLines(long from, long to)
 {
     short y, bottom = Bottom();
@@ -605,27 +628,9 @@ static void DrawLines(long from, long to)
     if (from >= LY_Count() && y < bottom) {  /* clear below the last line */
         SetRect(&r, 0, y, gWin->portRect.right - 2, Bottom());
         EraseRect(&r);
+        if (gViewing && gWantDiffs) Margins(y, Bottom(), 0);
     }
     DrawHairline(false);
-    if (gViewing && gWantDiffs) {        /* a past version, not the live text:
-                                            a double dotted frame (not Help) */
-        Rect f;
-        short top = kTopPad - 4, bottom = gWin->portRect.bottom - kFooterH - 2;
-        short xs[4];
-        short k;
-        xs[0] = kLeft - 22; xs[1] = kLeft - 19;
-        xs[2] = kLeft + kColumnW + 16; xs[3] = kLeft + kColumnW + 19;
-        PenPat(&qd.gray);
-        for (k = 0; k < 4; k++) {
-            SetRect(&f, xs[k], top, xs[k] + 1, bottom);
-            PaintRect(&f);
-        }
-        SetRect(&f, xs[0], top, xs[3] + 1, top + 1); PaintRect(&f);
-        SetRect(&f, xs[1], top + 3, xs[2] + 1, top + 4); PaintRect(&f);
-        SetRect(&f, xs[0], bottom - 1, xs[3] + 1, bottom); PaintRect(&f);
-        SetRect(&f, xs[1], bottom - 4, xs[2] + 1, bottom - 3); PaintRect(&f);
-        PenNormal();
-    }
 }
 
 #define kToEnd 0x7FFFFFFFL
@@ -647,6 +652,7 @@ void Ed_DrawAll(void)
            blank first (opening and closing the drawer, the Library) */
         SetRect(&r, 0, top, gWin->portRect.right, LineTop(gTop));
         EraseRect(&r);
+        if (gViewing && gWantDiffs) Margins(top, LineTop(gTop), 0);
         SetRect(&r, gWin->portRect.right - 2, kStripH, gWin->portRect.right,
                 Bottom());
         EraseRect(&r);

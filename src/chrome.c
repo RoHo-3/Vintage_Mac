@@ -457,7 +457,7 @@ static void ShowFooter(void)
 #if defined(DIAG_NO_CHROME) || defined(DIAG_MINIMAL)
     return;
 #endif
-    if (gShown || !gWin || gHold || Bar_IsHelp()) return;   /* (not on Help) */
+    if (gShown || !gWin || gHold || Bar_IsViewing()) return;   /* (not on Help or a version) */
     gShown = true;
     SetPort(gWin);
     DrawStatus();
@@ -560,7 +560,7 @@ static void HideFooter(void)
     EraseRect(&r);
 }
 
-void Chrome_HideForHelp(void)
+void Chrome_HideForView(void)
 {
     if (gWin && !gHold) HideFooter();
 }
