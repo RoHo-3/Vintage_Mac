@@ -731,7 +731,7 @@ void Cel_Init(WindowPtr w)
     gPortOK = true;
     SetPort(gWin);
     PrefsIn();                           /* now, not at the goal */
-    MakeBell();                          /* the bell, ready to ring (15 KB) */
+    MakeBell();                          /* the bell, ready to ring (7.7 KB) */
 }
 
 Boolean Cel_Active(void) { return gAnim >= 0; }
@@ -817,34 +817,28 @@ static OSErr gDingErr;
    typing goes on. Only this route: the Sound Manager's background channel
    is silent on a compact Mac under emulation, its plain SndPlay stops
    everything for 0.7 s, and two routes at once crashed (bus errors in
-   157 and 178). snd 128 is 11127 Hz; it's doubled to 22254 Hz once at
-   launch (smoothed between samples) so the driver plays it at its own
-   rate instead of stretching it (that was raspy). */
+   157 and 178). snd 128 is 11127 Hz and plays at that rate (a 22 kHz
+   copy went silent in Snow, build 187). */
 static void MakeBell(void)
 {
     Handle h;
-    long n, k;
-    unsigned char *src, *dst;
+    long n;
     if (gBell) return;
     h = GetResource('snd ', 128);
     if (!h) { gDingNote = 2; gDingErr = ResError(); return; }
     n = 7718;                            /* its sound header's length */
     if (GetHandleSize(h) < 36 + n) { ReleaseResource(h); gDingNote = 2; return; }
-    gBellLen = 6 + 2 * n;
+    gBellLen = 6 + n;
     gBell = NewPtr(gBellLen);
     if (!gBell) { ReleaseResource(h); gDingNote = 2; gDingErr = memFullErr; return; }
     ((short *)gBell)[0] = 0;             /* ffMode */
-    *(long *)(gBell + 2) = 0x00010000L;  /* 1.0: the driver's own 22254 Hz */
+    *(long *)(gBell + 2) = 0x00008000L;  /* 0.5: 11127 Hz, as recorded (the
+                                            route that rang in 178; doubling to
+                                            22 kHz in 182 went silent) */
     HLock(h);
-    src = (unsigned char *)*h + 36;      /* after the 36 bytes of headers */
-    dst = (unsigned char *)gBell + 6;
-    for (k = 0; k < n; k++) {
-        unsigned short a = src[k], b = k + 1 < n ? src[k + 1] : 0x80;
-        dst[2 * k] = (unsigned char)a;
-        dst[2 * k + 1] = (unsigned char)((a + b) / 2);   /* halfway between */
-    }
+    BlockMove(*h + 36, gBell + 6, n);    /* after the 36 bytes of headers */
     HUnlock(h);
-    ReleaseResource(h);                  /* (7.7 KB back) */
+    ReleaseResource(h);
 }
 
 static ParamBlockRec gBellPB;            /* in use until the bell has rung */
