@@ -521,9 +521,12 @@ picking one rebuilds it from the journal and opens it as a new document
 beside this one, "Name (Nov 27 16.24)". **Viewing in place (0.06):**
 picking a version now shows it in place, read only; the copy is Cmd-K ›
 Open Version as a Copy. The strip turns black: "Viewing Nov 27 16:24
-(3 of 12)" and the keys; a Find row sits below it (no Replace); a double
-dotted frame surrounds the page; a 3-px bar in the left margin marks each
-paragraph that differs from the live text. **Cmd-<** older, **Cmd->**
+(3 of 12)" and the keys; a Find row sits below it (no Replace); outside
+the text column the page is dimmed with the blades' dither, two dotted
+lines at each edge of the column (composed into each line off-screen, so
+scrolling never redraws them on their own); a 3-px bar in the left margin
+marks each paragraph that differs from the live text. No word count,
+clock or save dot, and no formatting pill (it's read only). **Cmd-<** older, **Cmd->**
 newer (Cmd-[ and Cmd-] stay free; Cmd-+/- are text size). The mouse
 selects and **Cmd-C** copies, so text can be carried back; any key that
 would edit, or **Esc**, returns to now with the cursor, scroll and Undo
