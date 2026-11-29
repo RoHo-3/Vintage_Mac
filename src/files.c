@@ -855,7 +855,7 @@ void Prefs_Load(Prefs *p)
 {
     short ref;
     long n = sizeof(Prefs);
-    Prefs tmp;
+    static Prefs tmp;                    /* (large: not on the stack) */
     p->version = kPrefsVers;
     p->lastDir.volName[0] = 0;
     p->lastDir.dirID = 0;

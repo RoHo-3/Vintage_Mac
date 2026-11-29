@@ -4,7 +4,7 @@
    border (the standard quiet zone). */
 #define kQRSize 33
 #define kQRRow  5
-static const unsigned char kQR[kQRSize * kQRRow] = {
+static const unsigned char __attribute__((aligned(2))) kQR[kQRSize * kQRRow] = {
     0xFE, 0x06, 0xE9, 0x3F, 0x80,
     0x82, 0x4F, 0x4A, 0x20, 0x80,
     0xBA, 0xCC, 0xF8, 0x2E, 0x80,

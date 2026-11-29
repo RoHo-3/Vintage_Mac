@@ -510,6 +510,7 @@ static void BuildRows(void)
         {
             short i;
             AddRow("Test builds only", aNone, 0);
+            AddRow("Bell only", aCelPlay, -1);   /* the sound, alone */
             for (i = 0; i < Cel_Count(); i++) {
                 r = AddRow("", aCelPlay, i);
                 CStr(Cel_Name(i), r->text);

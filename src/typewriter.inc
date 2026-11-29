@@ -1,5 +1,5 @@
 /* The app's typewriter (its 32 x 32 icon), for the paper animation. */
-static const unsigned char kTypewriter[32 * 4] = {
+static const unsigned char __attribute__((aligned(2))) kTypewriter[32 * 4] = {
     0x00, 0x00, 0x00, 0x00,
     0x00, 0x7F, 0xFE, 0x00,
     0x00, 0x40, 0x02, 0x00,

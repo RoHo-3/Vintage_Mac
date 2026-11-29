@@ -630,9 +630,12 @@ static void CStr(const char *c, unsigned char *p)
 
 /* The next animation for an occasion, dealt from a shuffled deck kept in
    the preferences: none repeats until every one has played. */
+static Prefs gPrefs;                     /* (not on the stack: it's large) */
+
 static short Deal(char flag)
 {
-    Prefs p;
+    Prefs *pp = &gPrefs;
+#define p (*pp)
     short n = 0, i, j, k;
     short which[kAnimN];
     unsigned char *deck, *pos, *len;
@@ -657,21 +660,20 @@ static short Deal(char flag)
     i = deck[(*pos)++];
     Prefs_Save(&p);
     return i;
+#undef p
 }
 
 Boolean Cel_Quiet(void)
 {
-    Prefs p;
-    Prefs_Load(&p);
-    return p.celQuiet != 0;
+    Prefs_Load(&gPrefs);
+    return gPrefs.celQuiet != 0;
 }
 
 void Cel_SetQuiet(Boolean quiet)
 {
-    Prefs p;
-    Prefs_Load(&p);
-    p.celQuiet = quiet ? 1 : 0;
-    Prefs_Save(&p);
+    Prefs_Load(&gPrefs);
+    gPrefs.celQuiet = quiet ? 1 : 0;
+    Prefs_Save(&gPrefs);
 }
 
 void Cel_Goal(const unsigned char *detail)
@@ -701,8 +703,8 @@ void Cel_Milestone(const unsigned char *title)
 
 void Cel_Play(short i)                   /* the Celebration Gallery */
 {
+    if (i < 0) { Ding(); return; }       /* "Bell only": the sound on its own */
     CStr("Goal met!", gLine1);
     CStr("500 new words", gLine2);
-    Ding();
-    Start(i);
+    Start(i);                            /* silent: picture and sound apart */
 }

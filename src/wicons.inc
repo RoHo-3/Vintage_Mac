@@ -4,7 +4,7 @@
 #define kWIconH 32
 #define kWIconRow 6
 enum { kWArticle, kWBook, kWEssay, kWJournal, kWScript, kWShortStory, kWManuscript, kWBlank, kWIcons };
-static const unsigned char kWIcon[kWIcons][kWIconH * kWIconRow] = {
+static const unsigned char __attribute__((aligned(2))) kWIcon[kWIcons][kWIconH * kWIconRow] = {
     { /* Article */
       0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
       0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,

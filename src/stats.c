@@ -240,7 +240,7 @@ void Stats_Flush(Boolean force)
     gWWords = 0; gWTicks %= 60; gWDay = false; gWDir = 0;
     gWAsked = false;                     /* the next change asks again */
     if (gDirty) {                        /* merge: others may have saved Prefs */
-        Prefs p;
+        static Prefs p;                  /* (large: not on the stack) */
         Prefs_Load(&p);
         BlockMove(&gP.stWords, &p.stWords,
                   sizeof(Prefs) - ((char *)&gP.stWords - (char *)&gP));
