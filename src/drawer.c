@@ -666,7 +666,8 @@ static void DrawRow(short i, short x, short y, Boolean sel)
     vw = r->value[0] ? StringWidth(r->value) + 8 : 0;
     if (r->tk || r->dot) {               /* a TK still to fill, or news: a dot */
         Rect d;
-        SetRect(&d, x + kPanelW - 16, y + 6, x + kPanelW - 11, y + 11);
+        short dx = x + kPanelW - 16 - (r->arrow ? 12 : 0);   /* clear of the › */
+        SetRect(&d, dx, y + 6, dx + 5, y + 11);
         PaintOval(&d);
         vw += 10;
     }
