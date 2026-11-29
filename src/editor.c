@@ -589,6 +589,8 @@ static void DrawHairline(Boolean force)
     gThumb = thumb;
 }
 
+static Boolean gWantDiffs;              /* the view is a past version (below) */
+
 static void DrawLines(long from, long to)
 {
     short y, bottom = Bottom();
@@ -605,7 +607,8 @@ static void DrawLines(long from, long to)
         EraseRect(&r);
     }
     DrawHairline(false);
-    if (gViewing) {                      /* not the live text: a double dotted frame */
+    if (gViewing && gWantDiffs) {        /* a past version, not the live text:
+                                            a double dotted frame (not Help) */
         Rect f;
         short top = kTopPad - 4, bottom = gWin->portRect.bottom - kFooterH - 2;
         short xs[4];

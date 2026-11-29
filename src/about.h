@@ -14,4 +14,6 @@ void    About_Draw(void);
 void    QR_Draw(short x, short y, short scale);   /* with its white border */
 short   QR_Width(short scale);
 Boolean Help_Build(Ptr *text, long *len);         /* Markdown; caller disposes */
+short   About_Wrap(const char *t, short x, short y, short width, short lineH);   /* next baseline */
+
 #endif

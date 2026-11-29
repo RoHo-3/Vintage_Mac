@@ -64,7 +64,7 @@ void QR_Draw(short x, short y, short scale)
 short QR_Width(short scale) { return (kQRSize + 8) * scale; }
 
 /* Draw text in a column, wrapped at spaces; returns the next baseline. */
-static short Wrap(const char *t, short x, short y, short width, short lineH)
+short About_Wrap(const char *t, short x, short y, short width, short lineH)
 {
     short n = (short)strlen(t), start = 0;
     while (start < n) {
@@ -112,7 +112,7 @@ void About_Draw(void)
     DrawString(line);
     qx = gCard.right - 12 - QR_Width(3);
     TextSize(10);
-    y = Wrap(kAbout, gCard.left + 14, gCard.top + 56, qx - gCard.left - 26, 13);
+    y = About_Wrap(kAbout, gCard.left + 14, gCard.top + 56, qx - gCard.left - 26, 13);
     (void)y;
     QR_Draw(qx, gCard.top + 14, 3);
     TextSize(9);

@@ -230,15 +230,13 @@ void Bar_Draw(void)
         CStr("Esc returns to your writing", t);
         MoveTo(gWin->portRect.right - 8 - StringWidth(t), 13); DrawString(t);
         TextMode(srcOr);
-        UIFont(12, bold);
-        CStr("Mac MD Write", t); MoveTo(14, 42); DrawString(t);
-        UIFont(10, 0);
-        CStr("The Library, the writing screen and its drawer, then", t);
-        MoveTo(14, 60); DrawString(t);
-        CStr("every command in Cmd-K. Problems or ideas? Scan the", t);
-        MoveTo(14, 74); DrawString(t);
-        CStr("code with a phone: it opens the project's Issues page.", t);
-        MoveTo(14, 88); DrawString(t);
+        UIFont(10, 0);                   /* Robert's words, wrapped beside the code */
+        About_Wrap("Thank you for using Mac MD Write. The Product Guide and this "
+                   "Help section are here to help you get unstuck with using the "
+                   "app. But if you get stuck, use your fancy phone and scan the "
+                   "QR code. It opens a link to GitHub where you can create an "
+                   "\"Issue\" with your question, or feedback.",
+                   14, 36, qx - 14 - 14, 13);
         QR_Draw(qx, 22, 2);
         MoveTo(0, 20 + kHelpPanel - 1);
         LineTo(gWin->portRect.right, 20 + kHelpPanel - 1);
