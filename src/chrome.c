@@ -457,7 +457,7 @@ static void ShowFooter(void)
 #if defined(DIAG_NO_CHROME) || defined(DIAG_MINIMAL)
     return;
 #endif
-    if (gShown || !gWin || gHold) return;
+    if (gShown || !gWin || gHold || Bar_IsHelp()) return;   /* (not on Help) */
     gShown = true;
     SetPort(gWin);
     DrawStatus();
@@ -558,6 +558,11 @@ static void HideFooter(void)
     SetRect(&r, 0, gWin->portRect.bottom - kFooterH - 3,
             gWin->portRect.right, gWin->portRect.bottom);
     EraseRect(&r);
+}
+
+void Chrome_HideForHelp(void)
+{
+    if (gWin && !gHold) HideFooter();
 }
 
 void Chrome_KeyPressed(void)

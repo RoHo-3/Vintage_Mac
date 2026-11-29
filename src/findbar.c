@@ -79,6 +79,7 @@ static void Cat(unsigned char *p, const unsigned char *q)
 
 Boolean Bar_IsOpen(void) { return gMode != 0; }
 Boolean Bar_IsViewing(void) { return gMode == 'h' || gMode == 'H'; }   /* read only */
+Boolean Bar_IsHelp(void) { return gMode == 'H'; }
 short   Bar_Height(void) { return gMode == 'H' ? kHelpH : gMode ? kBarH : 0; }
 static short FindTop(void) { return gMode == 'H' ? 20 + kHelpPanel : gMode == 'h' ? kRowH : 0; }
 
@@ -181,7 +182,7 @@ static void DrawFindRow(short top)
     Rect r;
     Str63 t;
     UIFont(10, 0);
-    CStr(gTK ? "TKs" : "Find", t);
+    CStr(gTK ? "TKs" : gMode == 'H' ? "Search" : "Find", t);   /* Help says Search */
     MoveTo(10, top + 15); DrawString(t);
     SetRect(&gFindR, kFieldX, top + 3, kFieldX + kFieldW, top + 19);
     DrawField(&gFindR, gFindTE);
@@ -435,6 +436,7 @@ Boolean Bar_Help(void)
     if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
     BarOpen('H');
+    Chrome_HideForHelp();                /* no word count or clock on Help */
     gFind[0] = 0;
     SetFieldText(gFindTE, gFind);
     Ed_SetHighlight(gFind);

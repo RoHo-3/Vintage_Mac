@@ -11,6 +11,7 @@
 void    Bar_Init(WindowPtr w);
 Boolean Bar_IsOpen(void);
 Boolean Bar_IsViewing(void);           /* a past version is shown */
+Boolean Bar_IsHelp(void);              /* Help is shown */
 short   Bar_Height(void);
 void    Bar_OpenFind(void);            /* Cmd-F */
 void    Bar_NextTK(void);              /* the bar in TK mode, next TK */

@@ -157,6 +157,11 @@ validates and adjusts.
   by default, as it changes the Markdown source).
 - **Decide the first-line naming rule** (see Polish below).
 - **Find existing .md files** (migration), if it makes v1.
+- **Help that answers "How do I…"** (Robert, 0.06 review): map everyday
+  phrasings to topics and commands, so "how do I make something bold",
+  "back up my files" or "create a new template" find the right Help line
+  or Cmd-K command. A table of phrases per command (like the Cmd-K search
+  words, but in a writer's words), searched from Help's Search row.
 
 ## 0.08 alpha — on a real Macintosh
 
