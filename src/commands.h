@@ -22,7 +22,7 @@ enum {
     cFocusMinutes, cFocusWords, cFocusClear, cHistory,
     cFootnote, cJumpFootnote, cFollowLink, cCuts,
     cFind, cFindAgain, cFindPrev, cReplaceAll, cVerOlder, cVerNewer, cVerNow, cVerCopy,
-    cHelp, cAbout,
+    cHelp, cAbout, cStats, cGallery,
     cTplArticle, cTplBook, cTplEssay, cTplJournal, cTplScript, cTplStory
 };
 

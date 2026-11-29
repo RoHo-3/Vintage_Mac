@@ -209,6 +209,11 @@ nothing covers the writing. Opened by **Cmd-F**, Cmd-K › Find…, or
   typing back to the page; the bar stays and recounts as you edit.
 - **Replace** changes the current match and moves to the next; **Replace
   All** is one edit (one Undo takes it all back) and says how many.
+- **TK mode:** Next TK (Cmd-K) opens the bar labelled "TKs" with every TK
+  boxed, "2 of 5", and the same keys to step through them; it follows the
+  TK rule (capital T and K, standing alone). Typing in the field makes it
+  an ordinary search again. Across a writing, the drawer's dots show which
+  documents still have TKs.
 - Later, if asked for: Match case, Whole word, and Find in All Documents
   (a drawer list of matches across a writing; sketch C, 0.06 sheet).
 
@@ -388,16 +393,68 @@ sitting, in minutes or in new words (built in 104-106).
   Other… (a small dialog; it offers the last number used, kept across
   launches). Stop This Goal
   ends one early. The drawer row shows the goal set ("25 min").
-- The footer adds the progress beside the count and the clock:
-  "312 of 500 new words", "12 of 25 min". New words are what this sitting
-  added, across documents opened since the goal was set.
+- **In progress (0.06):** the goal sits **centred** in the footer, apart
+  from the count and clock at the left: "312 of 500 new words", "12 of 25
+  min". A **dotted line** just above the footer fills solid as it goes
+  (minutes fill smoothly, words by the word). Shown with the footer, at a
+  pause. New words are what this sitting added, across documents opened
+  since the goal was set.
 - A goal starts with the first typed character after it is set, like the
   session clock (build 122): setting it and settling in costs nothing.
-- Met at the next pause, never mid-sentence: the footer flashes once, the
-  strip says "Goal reached: 500 new words", and the goal clears.
+- **Met (0.06),** at the next pause, never mid-sentence: a small bell
+  rings, the centred goal **rolls up** (a pixel at a time) to
+  "Congratulations, you met your goal", then reads "Goal met: 500 new
+  words" until writing resumes, and the goal clears. A **celebration**
+  plays in a 96-pixel square (below).
 - The session clock itself is turned on or off in Settings. (Earlier idea,
-  not built: the clock counting down instead of up. A richer celebration
-  animation is still open.)
+  not built: the clock counting down instead of up.)
+
+### Celebrations
+
+Built for 0.06 (`src/celebrate.c`; how to add one is at the top of it).
+- A **96 x 96 square** with a 3-px shadow, bottom right above the footer,
+  or top right when the line being typed is in the lower half: never on
+  the writer's line. About 2-3 s, the last frame held a second, then the
+  page underneath comes back. Typing is never blocked: each frame is drawn
+  between keystrokes from the idle loop, off-screen, and copied in one
+  step; the bell plays on its own sound channel (an original 0.7 s bell,
+  `snd ` 128).
+- **Variety:** the animations are one table; goals deal from a shuffled
+  deck of the goal animations (no repeat until all have played; the deck
+  is kept between launches), milestones from their own deck. Built:
+  *Paper out of the typewriter*, *Fireworks* (also for milestones),
+  *Confetti of pages*. Up to 20 more proposed, to be chosen down to 14.
+- **Settings › Celebrations** (a checkbox): off is Quiet: no bell, no
+  square; the footer still says the goal was met.
+- **Celebration Gallery** (Cmd-K), test builds only, behind
+  `kCelebrationGallery` in celebrate.h: plays each animation on demand.
+  Off for release (ROADMAP: release readiness).
+
+### Stats for Writers
+
+Built for 0.06 (`src/stats.c`; how to add a milestone is at the top of
+it), under the principle "how we respect the people who write with it".
+- **Drawer row** "Stats for Writers ›" after History, with a dot when a
+  milestone is new; opening the blade clears it. Also Cmd-K.
+- **The blade:** any new milestone's note first (the 1,000-word thank-you
+  and request for feedback), then *All writing*: new words, time writing,
+  days written on, documents made, goals met, cuts kept, the longest
+  sitting (words, time); *Milestones*: each reached, with its date, new
+  ones bold; *By writing*: each writing's words and time.
+- **Counting:** totals that only grow, kept in the preferences; each
+  writing's own in an invisible "Writing Stats" file in its folder (it
+  travels with it). Written at most every two minutes at a pause, when
+  another document opens, and at quit, so a floppy isn't written on every
+  pause. Days are counted, never as a streak.
+- **Milestones:** 1,000 / 10,000 / 50,000 / 100,000 / 250,000 words; 10 /
+  50 / 100 / 500 hours; written on 7 / 30 / 100 / 365 days; first, 10th,
+  50th document; first / 10 / 50 / 100 goals met; first cut, 100 cuts;
+  1,000 words in one sitting; a year of writing here; first footnote.
+  Each plays a milestone celebration at the next pause. Next: per-writing
+  milestones (a story, novella, novel length reached; every TK filled; a
+  Book with all its chapters started).
+
+
 
 ### Save state
 

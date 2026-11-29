@@ -78,6 +78,7 @@ Boolean Ed_HasTK(void);               /* the text holds a TK placeholder */
    none); search, count, replace; Replace All as one edit (-1: no memory). */
 void    Ed_SetTopInset(short px);
 void    Ed_SetHighlight(const unsigned char *pat);
+void    Ed_SetMatchTK(Boolean on);     /* matches follow the TK rule (pat "TK") */
 long    Ed_FindFrom(const unsigned char *pat, long from, short dir);
 long    Ed_CountMatches(const unsigned char *pat, long at, long *before);
 void    Ed_ReplaceSelection(const unsigned char *s);

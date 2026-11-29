@@ -103,6 +103,16 @@ typedef struct {
     short      bodySize;             /* 0 = default */
     short      hide;                 /* Settings: 1 = no word count, 2 = no clock */
     long       goalMin, goalWords;   /* Focus, Other...: last asked; 0 = none yet */
+    /* celebrate.c: Quiet, and the shuffled decks (goals, milestones) */
+    unsigned char celQuiet, celPos, celLen, celPosM, celLenM, celPad;
+    unsigned char celDeck[32], celDeckM[32];
+    /* stats.c: Stats for Writers, totals that only grow */
+    long       stWords, stSecs, stDays, stDocs, stGoals, stCuts;
+    long       stBestWords, stBestSecs;   /* the longest sitting */
+    unsigned long stLastDay, stFirstDay;  /* days since 1904 */
+    unsigned long stReached, stUnseen;    /* milestones, one bit each */
+    unsigned long stWhen[32];             /* when each was reached (secs) */
+    long       stFootnotes;               /* footnotes added */
 } Prefs;
 
 Boolean Prefs_Exist(void);           /* false on the very first launch */

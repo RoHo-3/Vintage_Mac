@@ -1,4 +1,5 @@
 #include "files.h"
+#include <string.h>
 #include "templates.h"
 #include "journal.h"
 
@@ -865,6 +866,7 @@ void Prefs_Load(Prefs *p)
     p->bodySize = 0;
     p->hide = 0;
     p->goalMin = p->goalWords = 0;
+    memset(&p->celQuiet, 0, sizeof(Prefs) - ((char *)&p->celQuiet - (char *)p));   /* the rest: none yet */
     if (FSOpen(kPrefsName, gRootWD, &ref) != noErr)
         return;
     FSRead(ref, &n, (Ptr)&tmp);          /* eofErr: an older, shorter file */

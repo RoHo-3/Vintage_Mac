@@ -9,6 +9,8 @@
 #include "links.h"
 #include "findbar.h"
 #include "about.h"
+#include "celebrate.h"
+#include "stats.h"
 #include <Dialogs.h>
 
 /* Search words are what a writer might type instead of the name:
@@ -26,7 +28,7 @@ static const Command kCommands[] = {
     { cVerNewer,    "Navigate", "Newer Version",        "history step forward later",                 "Cmd->", "While reading a past version: the one after it." },
     { cVerNow,      "Navigate", "Back to Now",          "history live current leave version",         "Esc", "Leave the past version; back to your writing." },
     { cVerCopy,     "Navigate", "Open Version as a Copy", "history restore duplicate keep old",       "", "Open the version you're reading as a new document beside this one." },
-    { cNextTK,      "Navigate", "Next TK",              "placeholder to come todo fill in later find mark xxx", "", "Select the next TK placeholder, wrapping to the top." },
+    { cNextTK,      "Navigate", "Next TK",              "placeholder to come todo fill in later find mark xxx", "", "Show every TK in the find bar and go to the next one." },
     { cSections,    "Navigate", "Go to Section\311",    "headings outline jump contents toc chapter",  "", "Jump to a heading." },
     { cNextSection, "Navigate", "Next Section",         "heading down forward jump chapter",           "", "Move to the next heading." },
     { cPrevSection, "Navigate", "Previous Section",     "heading up back jump chapter",                "", "Move to the previous heading." },
@@ -73,6 +75,10 @@ static const Command kCommands[] = {
     { cFocusMinutes,"View",     "Focus for Minutes\311", "timer goal pomodoro session time write sprint", "", "Set a goal in minutes; it starts when you start typing." },
     { cFocusWords,  "View",     "Focus for Words\311",   "goal target count write sprint new words",    "", "Set a goal in new words." },
     { cFocusClear,  "View",     "Clear Focus Goal",     "stop cancel timer goal turn off",             "", "Stop the current goal." },
+    { cStats,       "Navigate", "Stats for Writers\311", "statistics totals words time milestones progress numbers", "", "Your totals: words, time, days, documents, goals; milestones reached." },
+#if kCelebrationGallery
+    { cGallery,     "App",      "Celebration Gallery\311", "test animations celebrations play fireworks", "", "Test builds only: play each celebration." },
+#endif
     { cHelp,        "App",      "Help\311",             "how to manual guide instructions commands shortcuts keys", "Cmd-?", "This page: the Library, the writing screen, the drawer and every command." },
     { cAbout,       "App",      "About Mac MD Write\311", "version info credits feedback report issue idea bug qr", "", "What the app is for, its version, and a QR code to report issues or ideas." },
     { cTiming,      "App",      "Launch Timing",        "speed performance startup slow time how long", "", "How long the last launch took, step by step." },
@@ -164,22 +170,6 @@ static short AppendNum(unsigned char *s, short n, short v)
     return n;
 }
 
-/* "TK 2 of 5" in the strip, so the writer knows how many are left. */
-static void NextTK(void)
-{
-    unsigned char msg[40];
-    short which = 0, total = Ed_NextTK(&which), n = 0;
-    if (total == 0) {
-        Chrome_ShowMessage((const unsigned char *)"\pNo TK marks", 2);
-        return;
-    }
-    msg[++n] = 'T'; msg[++n] = 'K'; msg[++n] = ' ';
-    n = AppendNum(msg, n, which);
-    msg[++n] = ' '; msg[++n] = 'o'; msg[++n] = 'f'; msg[++n] = ' ';
-    n = AppendNum(msg, n, total);
-    msg[0] = (unsigned char)n;
-    Chrome_ShowMessage(msg, 2);
-}
 
 /* "Focus for how many minutes?" A small classic dialog; the last goal of
    that kind is offered again (25 minutes, 500 words to start). */
@@ -259,6 +249,8 @@ void Cmd_Run(short id)
     case cVerNow:      Bar_Close(); break;
     case cVerCopy:     Bar_OpenCopy(); break;
     case cHelp:        Bar_Help(); break;
+    case cStats:       Drawer_OpenBlade('x'); break;
+    case cGallery:     Drawer_OpenBlade('g'); break;
     case cAbout:       About_Open(); break;
     case cLibrary:     Lib_Open(); break;
     case cNew:         Lib_OpenNew(); break;
@@ -271,7 +263,7 @@ void Cmd_Run(short id)
     case cDrawer:      Drawer_Open(); break;
     case cSettings:    Drawer_OpenBlade('t'); break;
     case cTiming:      App_ShowLaunchTiming(); break;
-    case cNextTK:      NextTK(); break;
+    case cNextTK:      Bar_NextTK(); break;          /* the find bar, TK mode */
     case cTplArticle: case cTplBook: case cTplEssay:
     case cTplJournal: case cTplScript: case cTplStory:
         if (!Lib_NewFromTemplateNamed(TemplateName(id))) SysBeep(1);
@@ -286,6 +278,8 @@ void Cmd_Run(short id)
     case cFootnote:
         if (!Ed_InsertFootnote())
             Chrome_ShowMessage((const unsigned char *)"\pFootnote marks go in the text, not in a note", 3);
+        else
+            Stats_FootnoteAdded();
         break;
     case cJumpFootnote:
         if (!Ed_JumpFootnote())

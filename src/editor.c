@@ -403,9 +403,22 @@ static unsigned char Fold(unsigned char c)   /* case-blind for A-Z */
     return (c >= 'A' && c <= 'Z') ? (unsigned char)(c + 32) : c;
 }
 
+static Boolean gMatchTK;                 /* find bar in TK mode: the TK rule */
+
+static Boolean NotLetterAt(long p, long len)
+{
+    unsigned char c;
+    if (p < 0 || p >= len) return true;
+    c = TB_Char(p);
+    return !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c >= 0x80);
+}
+
 static Boolean MatchAt(long p, const unsigned char *pat, long len)
 {
     short i;
+    if (gMatchTK)                        /* capital T, K, no letter either side */
+        return p + 1 < len && TB_Char(p) == 'T' && TB_Char(p + 1) == 'K'
+            && NotLetterAt(p - 1, len) && NotLetterAt(p + 2, len);
     if (!pat[0] || p + pat[0] > len) return false;
     for (i = 1; i <= pat[0]; i++)
         if (Fold(TB_Char(p + i - 1)) != Fold(pat[i])) return false;
@@ -1996,6 +2009,8 @@ void Ed_SetTopInset(short px)            /* the page starts px lower (find bar) 
     ScrollToCaret();
     Ed_DrawAll();
 }
+
+void Ed_SetMatchTK(Boolean on) { gMatchTK = on; }
 
 void Ed_SetHighlight(const unsigned char *pat)
 {

@@ -12,12 +12,15 @@
 #include "tk.h"
 #include "findbar.h"
 #include "about.h"
+#include "celebrate.h"
+#include "stats.h"
 
 #include <Files.h>
 #include <Quickdraw.h>
 #include <Fonts.h>
 #include <Memory.h>
 #include <TextUtils.h>
+#include <string.h>
 
 #define PSTR(s) ((ConstStr255Param)(s))
 
@@ -34,10 +37,11 @@
 static short gY;                         /* top of the panel being drawn: 0, or kInset */
 #define PanelBottom() (gWin->portRect.bottom - gY)
 
-enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus };
+enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus, kStats, kGallery };
 enum { aNone, aPush, aOpenDoc, aJump, aLibrary, aQuit,
        aFont, aSize, aMarks, aWords, aClock, aNewDoc, aMoveLib, aBackup, aNewFolder,
-       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout };
+       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout, aCelQuiet, aCelPlay,
+       aInfo };                          /* shown, not greyed, does nothing */
 
 typedef struct {
     short kind;
@@ -54,6 +58,7 @@ typedef struct {
     char    arrow, check, checked, current, indent, sep;
     char    icon;                        /* 'f' folder, 'd' document, 0 none */
     char    tk;                          /* a document still holding a TK: a dot */
+    char    dot;                         /* something new behind this row: a dot */
 } Row;
 
 #define kMaxDepth 3                      /* drawer -> project -> one folder */
@@ -299,6 +304,131 @@ static void MarkTKs(void)
     }
 }
 
+/* ---- Stats for Writers ------------------------------------------------ */
+
+static void UIFont(short font, short size, short face);
+
+static unsigned long gStatsShow;         /* milestones new when the blade opened */
+
+static void Commas(long v, unsigned char *s)
+{
+    Str31 n;
+    short i, len, k = 0;
+    NumToString(v, n);
+    len = n[0];
+    s[0] = 0;
+    for (i = 1; i <= len; i++) {
+        s[++s[0]] = n[i];
+        k = len - i;
+        if (k > 0 && k % 3 == 0 && n[1] != '-') s[++s[0]] = ',';
+    }
+}
+
+static void Duration(long secs, unsigned char *s)
+{
+    Str31 n;
+    s[0] = 0;
+    if (secs >= 3600) {
+        NumToString(secs / 3600, n); CopyP(n, s, 31); CStrCat(s, " h ");
+    }
+    NumToString((secs / 60) % 60, n);
+    { short i; for (i = 1; i <= n[0]; i++) s[++s[0]] = n[i]; }
+    CStrCat(s, " min");
+}
+
+static void Stat(const char *label, long v, Boolean time)
+{
+    Row *r = AddRow(label, aInfo, 0);    /* a value row, not a heading */
+    if (!r) return;
+    if (time) Duration(v, r->value); else Commas(v, r->value);
+}
+
+/* A long note, wrapped into rows the blade's width. */
+static void Note(const char *t)
+{
+    unsigned char line[40];
+    short n = (short)strlen(t), start = 0;
+    UIFont(kGeneva, 10, 0);
+    while (start < n) {
+        short end = start, lastSpace = -1, w = 0;
+        while (end < n && end - start < 38) {
+            w += CharWidth(t[end]);
+            if (w > kPanelW - 24) break;
+            if (t[end] == ' ') lastSpace = end;
+            end++;
+        }
+        if (end < n && lastSpace > start) end = lastSpace;
+        line[0] = 0;
+        while (start < end && line[0] < 38) line[++line[0]] = (unsigned char)t[start++];
+        { Row *r = AddRow("", aInfo, 0); if (r) CopyP(line, r->text, 31); }
+        while (start < n && t[start] == ' ') start++;
+    }
+}
+
+static void BuildStats(void)
+{
+    const Prefs *p = Stats_Totals();
+    short i, n, vol;
+    long proj;
+    const char *title, *note;
+    unsigned long when;
+    Boolean unseen;
+    Row *r;
+    DirItem *items;
+    for (i = 0; i < Stats_MilestoneCount(); i++)   /* news first */
+        if ((gStatsShow & (1UL << i)) && Stats_Milestone(i, &title, &note, &when, &unseen) && note) {
+            Note(note);
+            r = AddRow("", aNone, 0); if (r) r->sep = 1;
+        }
+    AddRow("All writing", aNone, 0);
+    Stat("New words", p->stWords, false);
+    Stat("Time writing", p->stSecs, true);
+    Stat("Days written on", p->stDays, false);
+    Stat("Documents made", p->stDocs, false);
+    Stat("Goals met", p->stGoals, false);
+    Stat("Cuts kept", p->stCuts, false);
+    Stat("Longest sitting", p->stBestWords, false);
+    if (gRowN > 0) CStrCat(gRows[gRowN - 1].value, " words");
+    Stat("Longest sitting", p->stBestSecs, true);
+    r = AddRow("", aNone, 0); if (r) r->sep = 1;
+    AddRow("Milestones", aNone, 0);
+    for (i = 0, n = 0; i < Stats_MilestoneCount(); i++)
+        if (Stats_Milestone(i, &title, &note, &when, &unseen)) {
+            unsigned char d[32];
+            short k, sp = 0;
+            r = AddRow(title, aInfo, 0);
+            if (!r) break;
+            d[0] = 0;
+            Doc_VersionStamp(when, d);   /* "Nov 28 19.40": keep "Nov 28" */
+            for (k = 1; k <= d[0]; k++) if (d[k] == ' ' && ++sp == 2) { d[0] = (unsigned char)(k - 1); break; }
+            CopyP(d, r->value, 31);
+            r->current = (gStatsShow >> i) & 1;   /* new: bold */
+            n++;
+        }
+    if (!n) AddRow("None yet: keep writing", aInfo, 0);
+    r = AddRow("", aNone, 0); if (r) r->sep = 1;
+    AddRow("By writing", aNone, 0);
+    items = (DirItem *)NewPtr(sizeof(DirItem) * kMaxItems);
+    if (!items) return;
+    Files_ProjectsDir(&vol, &proj);
+    n = Files_List(vol, proj, items, kMaxItems);
+    for (i = 0; i < n; i++) {
+        long w, secs, days;
+        unsigned char v[32], t[32];
+        if (!items[i].isFolder) continue;
+        if (!Stats_ForWriting(vol, items[i].dirID, &w, &secs, &days) || (!w && !secs)) continue;
+        r = AddRow("", aInfo, 0);
+        if (!r) break;
+        CopyP(items[i].name, r->text, 31);
+        Commas(w, v);
+        Duration(secs, t);
+        CStrCat(v, " / ");
+        { short k; for (k = 1; k <= t[0] && v[0] < 30; k++) v[++v[0]] = t[k]; }
+        CopyP(v, r->value, 31);
+    }
+    DisposePtr((Ptr)items);
+}
+
 static void BuildRows(void)
 {
     Blade *b = &gStack[gDepth - 1];
@@ -323,6 +453,8 @@ static void BuildRows(void)
         r = AddRow("Find\311", aFind, 0); CStr("Cmd-F", r->value);
         r = AddRow("History", Doc_HasFile() ? aPush : aNone, -kHistory);
         r->arrow = 1;                        /* greyed until it has a file */
+        r = AddRow("Stats for Writers", aPush, -kStats); r->arrow = 1;
+        r->dot = Stats_HasUnseen();          /* a milestone not yet seen */
         r = AddRow("Settings", aPush, -kSettings); r->arrow = 1;
         r = AddRow("", aNone, 0); r->sep = 1;
         r = AddRow("Library\311", aLibrary, 0); CStr("Cmd-O", r->value);
@@ -369,6 +501,21 @@ static void BuildRows(void)
         CStr("History", gBladeTitle);
         BuildHistory();
         break;
+    case kStats:
+        CStr("Stats for Writers", gBladeTitle);
+        BuildStats();
+        break;
+    case kGallery:
+        CStr("Celebration Gallery", gBladeTitle);
+        {
+            short i;
+            AddRow("Test builds only", aNone, 0);
+            for (i = 0; i < Cel_Count(); i++) {
+                r = AddRow("", aCelPlay, i);
+                CStr(Cel_Name(i), r->text);
+            }
+        }
+        break;
     case kSettings:
         CStr("Settings", gBladeTitle);
         /* three groups under grey headings: the app, the library, this
@@ -378,6 +525,7 @@ static void BuildRows(void)
         r = AddRow("Size", aSize, 0);  NumToString(Ed_BodySize(), r->value);
         r = AddRow("Word count", aWords, 0);    r->check = 1; r->checked = gWords;
         r = AddRow("Session clock", aClock, 0); r->check = 1; r->checked = gClock;
+        r = AddRow("Celebrations", aCelQuiet, 0); r->check = 1; r->checked = !Cel_Quiet();
         r = AddRow("", aNone, 0); r->sep = 1;
         AddRow("Library", aNone, 0);
         r = AddRow("Move Library\311", aMoveLib, 0);
@@ -510,7 +658,7 @@ static void DrawRow(short i, short x, short y, Boolean sel)
         tx += 15;
     }
     vw = r->value[0] ? StringWidth(r->value) + 8 : 0;
-    if (r->tk) {                         /* a TK still to fill: a small dot */
+    if (r->tk || r->dot) {               /* a TK still to fill, or news: a dot */
         Rect d;
         SetRect(&d, x + kPanelW - 16, y + 6, x + kPanelW - 11, y + 11);
         PaintOval(&d);
@@ -662,6 +810,11 @@ static void Activate(short i)
         if (r->arg == -kSections) Push(kSections, 0);
         else if (r->arg == -kSettings) Push(kSettings, 0);
         else if (r->arg == -kFocus) Push(kFocus, 0);
+        else if (r->arg == -kStats) {
+            gStatsShow = Stats_Totals()->stUnseen;   /* shown while it's open */
+            Stats_MarkSeen();
+            Push(kStats, 0);
+        }
         else if (r->arg == -kHistory) {
             Doc_Suspend();               /* what's on the page is the latest */
             Push(kHistory, 0);
@@ -769,6 +922,15 @@ static void Activate(short i)
         Drawer_Close();
         Bar_Help();
         break;
+    case aCelQuiet:
+        Cel_SetQuiet(!Cel_Quiet());
+        r->checked = !Cel_Quiet();
+        Drawer_Draw();
+        break;
+    case aCelPlay:                       /* the gallery: play it on the page */
+        Drawer_Close();
+        Cel_Play((short)r->arg);
+        break;
     case aAbout:
         Drawer_Close();
         About_Open();
@@ -835,6 +997,12 @@ void Drawer_OpenBlade(char which)
         if (!Doc_HasFile()) { SysBeep(1); return; }
         Doc_Suspend();
         Push(kHistory, 0);
+    } else if (which == 'g')
+        Push(kGallery, 0);
+    else if (which == 'x') {
+        gStatsShow = Stats_Totals()->stUnseen;
+        Stats_MarkSeen();
+        Push(kStats, 0);
     } else
         Push(which == 's' ? kSections : kSettings, 0);
 }

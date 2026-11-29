@@ -1,5 +1,6 @@
 #include "document.h"
 #include "findbar.h"
+#include "stats.h"
 #include "editor.h"
 #include "encoding.h"
 #include "textbuf.h"
@@ -387,6 +388,7 @@ static Boolean BecomeFile(const unsigned char *name, short vRef, Boolean follows
         SysBeep(1);
         return false;
     }
+    if (err == noErr) Stats_DocMade();   /* a new document (Stats for Writers) */
     CopyPString(name, gName);
     gVRef = vRef;
     gHasFile = true;
@@ -1063,6 +1065,7 @@ short Doc_MoveToCuts(void)
     DisposePtr(out);
     if (err != noErr) return 3;
     Ed_DeleteSelection();                /* only once the words are kept */
+    Stats_CutKept();
     return 0;
 }
 

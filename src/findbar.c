@@ -45,6 +45,7 @@ static short  gFocus;
 static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
 static unsigned long gSeenEdit;          /* recount after the page changes */
 static Boolean gCaretOn;
+static Boolean gTK;                      /* TK mode: Next TK, the TK rule */
 static unsigned long gBlink;
 static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB;
 
@@ -133,7 +134,7 @@ static void DrawFindRow(short top)
     Rect r;
     Str63 t;
     UIFont(10, 0);
-    CStr("Find", t);
+    CStr(gTK ? "TKs" : "Find", t);
     MoveTo(10, top + 15); DrawString(t);
     SetRect(&gFindR, kFieldX, top + 3, kFieldX + kFieldW, top + 19);
     DrawField(&gFindR, gFind, gFocus == kFocusFind);
@@ -290,6 +291,18 @@ static void Open(char mode)
     Bar_Draw();
 }
 
+/* Next TK: the find bar in TK mode, on the next TK after the cursor. */
+void Bar_NextTK(void)
+{
+    if (gMode != 'f' && gMode != 'h' && gMode != 'H') Open('f');
+    SetTK(true);
+    CStr("TK", gFind);
+    gFocus = kFocusPage;                 /* keep writing; Cmd-G steps */
+    Ed_SetHighlight(gFind);
+    Go(1, false);
+    Bar_Draw();
+}
+
 void Bar_OpenFind(void)
 {
     if (gMode == 'h' || gMode == 'H') { gFocus = kFocusFind; RedrawFields(); return; }
@@ -301,6 +314,7 @@ void Bar_Close(void)
     if (!gMode) return;
     if (gMode == 'h' || gMode == 'H') Ed_ViewEnd();   /* back to the live text */
     gMode = 0;
+    SetTK(false);
     Ed_SetHighlight(NULL);
     Ed_SetTopInset(0);                   /* redraws the page */
     Chrome_Draw();
@@ -377,8 +391,15 @@ void Bar_OpenCopy(void)
 
 /* ---- keys, clicks, idle ------------------------------------------------- */
 
+static void SetTK(Boolean on)
+{
+    gTK = on;
+    Ed_SetMatchTK(on);
+}
+
 static void FieldKey(unsigned char *f, unsigned char ch)
 {
+    if (gTK && f == gFind) SetTK(false); /* typing: an ordinary search again */
     if (ch == 0x08) { if (f[0]) f[0]--; }
     else if (ch >= 0x20 && ch != 0x7F && f[0] < 60) f[++f[0]] = ch;
     else return;

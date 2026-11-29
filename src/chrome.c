@@ -1,5 +1,7 @@
 #include "chrome.h"
 #include "findbar.h"
+#include "celebrate.h"
+#include "stats.h"
 #include "textbuf.h"
 
 #include <Fonts.h>
@@ -37,6 +39,8 @@ static long      gWords = -1;             /* -1: needs counting */
 static char      gGoalKind;               /* 0 none, 'm' minutes, 'w' words */
 static long      gGoalTarget, gGoalBase, gGoalPrior, gLastCount;
 static unsigned long gGoalStart;          /* 0: set, waiting for the first keystroke */
+static unsigned long gRollStart;          /* the goal met: the footer's roll began */
+static Boolean   gCountValid;             /* gLastCount is this document's count */
 static short     gSaveState = kSaveUnsaved;
 static Str63     gTitle;
 
@@ -176,6 +180,16 @@ static void DrawDot(void)
         FrameOval(&r);                   /* empty ring: unsaved changes */
 }
 
+/* New words since the last count go to Stats for Writers; then the count
+   is the new base. */
+static void Credit(void)
+{
+    if (gCountValid && gWords > gLastCount)
+        Stats_NoteWords(gWords - gLastCount);
+    gLastCount = gWords;
+    gCountValid = true;
+}
+
 static long GoalDone(void)
 {
     long d;
@@ -187,25 +201,31 @@ static long GoalDone(void)
     return d < 0 ? 0 : d;
 }
 
-/* The goal is met: say so in the strip, flash the footer once, clear it. */
+/* The goal is met (at a pause): the bell and the square (celebrate.c,
+   unless Quiet), and the footer's goal rolls over to "Congratulations, you
+   met your goal", then reads "Goal met: ..." until writing resumes. */
+static void GoalText(unsigned char *s, Boolean met)
+{
+    s[0] = 0;
+    if (met) AppendStr(s, "Goal met: ");
+    else { AppendNum(s, GoalDone(), true); AppendStr(s, " of "); }
+    AppendNum(s, gGoalTarget, true);
+    AppendStr(s, gGoalKind == 'w' ? " new words" : (gGoalTarget == 1 ? " minute" : " min"));
+}
+
 static void Celebrate(void)
 {
-    unsigned char msg[48];
-    Rect r;
-    long until;
-    msg[0] = 0;
-    AppendStr(msg, "Goal reached: ");
-    AppendNum(msg, gGoalTarget, true);
-    AppendStr(msg, gGoalKind == 'w' ? " new words" : (gGoalTarget == 1 ? " minute" : " minutes"));
-    gGoalKind = 0;
-    SetRect(&r, 0, gWin->portRect.bottom - kFooterH,
-            gWin->portRect.right, gWin->portRect.bottom);
-    InvertRect(&r);
-    Delay(10, &until);
-    InvertRect(&r);
-    DrawStatus();                        /* the footer without the goal */
-    Chrome_ShowMessage(msg, 4);
+    unsigned char d[48];
+    gRollStart = TickCount();
+    Stats_GoalMet();
+    d[0] = 0;
+    AppendNum(d, gGoalTarget, true);
+    AppendStr(d, gGoalKind == 'w' ? " new words" : (gGoalTarget == 1 ? " minute" : " minutes"));
+    Cel_Goal(d);
 }
+
+#define kRollTicks 24                    /* the roll: 12 px, a pixel per 2 ticks */
+#define kCongratsTicks 240               /* then "Congratulations..." 4 s */
 
 static void DrawStatus(void)
 {
@@ -234,23 +254,58 @@ static void DrawStatus(void)
         AppendNum(s, secs % 60, false);
     }
 
-    gLastCount = gWords;
-    if (gGoalKind) {
-        if (s[0] > 0) AppendStr(s, " / ");
-        AppendNum(s, GoalDone(), true);
-        AppendStr(s, " of ");
-        AppendNum(s, gGoalTarget, true);
-        AppendStr(s, gGoalKind == 'w' ? " new words" : " min");
-    }
+    Credit();                            /* Stats for Writers */
 
-    SetRect(&r, 0, top, kColumnRight - 10, gWin->portRect.bottom);
-    EraseRect(&r);
+    SetRect(&r, 0, top - 3, kColumnRight - 10, gWin->portRect.bottom);
+    EraseRect(&r);                       /* (and the goal's line above) */
     UIFont(kGeneva, 9, 0);
     MoveTo(kLeft, gWin->portRect.bottom - 3);
     DrawString(s);
     gShownSeconds = secs;
-    if (gGoalKind && GoalDone() >= gGoalTarget)
-        Celebrate();                     /* drawn only at a pause */
+    if (gGoalKind) {                     /* centred, apart from the totals */
+        Str63 g, h;
+        short y = gWin->portRect.bottom - 3, mid = gWin->portRect.right / 2, x;
+        long done = GoalDone(), num, den;
+        if (!gRollStart && done >= gGoalTarget) Celebrate();   /* at a pause */
+        /* the line above the footer: dotted, filling solid as it goes */
+        if (gGoalKind == 'm' && gGoalStart) { num = (long)(TickCount() - gGoalStart); den = gGoalTarget * 3600L; }
+        else { num = done; den = gGoalTarget; }
+        if (gRollStart || num > den) num = den;
+        x = den > 0 ? (short)((long)(kColumnRight - 10) * num / den) : 0;
+        if (x > 0) { MoveTo(0, top - 2); LineTo(x - 1, top - 2); }
+        for (; x < kColumnRight - 10; x++) if (!(x & 3)) { MoveTo(x, top - 2); LineTo(x, top - 2); }
+        if (!gRollStart) {
+            GoalText(g, false);
+            MoveTo(mid - StringWidth(g) / 2, y);
+            DrawString(g);
+        } else {
+            unsigned long t = TickCount() - gRollStart;
+            Rect clip;
+            short off;
+            h[0] = 0;
+            AppendStr(h, "Congratulations, you met your goal");
+            if (t >= kRollTicks + kCongratsTicks) {
+                GoalText(g, true);       /* stays until writing resumes */
+                MoveTo(mid - StringWidth(g) / 2, y);
+                DrawString(g);
+            } else if (t >= kRollTicks) {
+                MoveTo(mid - StringWidth(h) / 2, y);
+                DrawString(h);
+            } else {                     /* rolling: old line up and out */
+                off = (short)(t / 2);
+                SetRect(&clip, 0, top, gWin->portRect.right, gWin->portRect.bottom);
+                ClipRect(&clip);
+                gRollStart = 0;          /* (the count, as it was) */
+                GoalText(g, false);
+                gRollStart = TickCount() - t;
+                MoveTo(mid - StringWidth(g) / 2, y - off);
+                DrawString(g);
+                MoveTo(mid - StringWidth(h) / 2, y + 12 - off);
+                DrawString(h);
+                ClipRect(&gWin->portRect);
+            }
+        }
+    }
 }
 
 /* ---- public ------------------------------------------------------------ */
@@ -353,7 +408,8 @@ void Chrome_CharTyped(void)
     if (gGoalKind && !gGoalStart) {      /* a Focus goal starts with writing too */
         gGoalStart = TickCount();
         gWords = CountWords();           /* before this character goes in */
-        gGoalBase = gLastCount = gWords;
+        Credit();
+        gGoalBase = gWords;
         gGoalPrior = 0;
     }
 }
@@ -368,9 +424,13 @@ void Chrome_KeyPressed(void)
     if (!gShown) return;
     gShown = false;
     SetPort(gWin);
-    SetRect(&r, 0, gWin->portRect.bottom - kFooterH,
+    SetRect(&r, 0, gWin->portRect.bottom - kFooterH - 3,
             gWin->portRect.right, gWin->portRect.bottom);
     EraseRect(&r);
+    if (gRollStart) {                    /* writing resumed: the goal is done */
+        gRollStart = 0;
+        gGoalKind = 0;
+    }
 }
 
 /* Hover to open the drawer (an experiment; one commit to revert): the
@@ -424,9 +484,16 @@ void Chrome_Idle(void)
         if (!gStripUntil) SetStrip(m.v >= 0 && m.v < kStripH);
     } else if (TickCount() - gLastKey >= kPauseTicks)
         ShowFooter();                    /* the writer paused */
-    if (gShown && Elapsed() != gShownSeconds) {
-        SetPort(gWin);                   /* tick the clock: one small redraw */
-        DrawStatus();
+    Stats_Tick(gLastKey);
+    if (TickCount() - gLastKey >= kPauseTicks) Stats_Pause();
+    if (gShown && (Elapsed() != gShownSeconds
+                   || (gRollStart && TickCount() - gRollStart <= kRollTicks + kCongratsTicks + 2))) {
+        static unsigned long lastRoll;
+        if (!gRollStart || TickCount() - lastRoll >= 2) {
+            lastRoll = TickCount();
+            SetPort(gWin);               /* tick the clock / step the roll */
+            DrawStatus();
+        }
     }
 }
 
@@ -461,21 +528,25 @@ void Chrome_SetClockStart(unsigned long t) { gClockStart = t; }
 void Chrome_ResetClock(void)
 {
     gClockStart = 0;                     /* the next keystroke starts it */
-    if (gGoalKind == 'w') {              /* another document: keep what the */
+    Stats_DocumentChanging();            /* the last document's share, written */
+    if (gGoalKind == 'w')                /* another document: keep what the */
         gGoalPrior += gLastCount - gGoalBase;   /* last one added, start anew */
-        gWords = CountWords();
-        gGoalBase = gLastCount = gWords;
-    }
+    gWords = CountWords();
+    gLastCount = gWords;                 /* its words aren't new words */
+    gCountValid = true;
+    if (gGoalKind == 'w') gGoalBase = gWords;
 }
 
 void Chrome_SetGoal(char kind, long target)
 {
     gGoalKind = target > 0 ? kind : 0;
     gGoalTarget = target;
+    gRollStart = 0;
     gGoalStart = 0;                      /* the first keystroke starts it */
     gGoalPrior = 0;
     if (gWords < 0) gWords = CountWords();
-    gGoalBase = gLastCount = gWords;
+    Credit();
+    gGoalBase = gWords;
     if (gShown && !gHold && gWin) { SetPort(gWin); DrawStatus(); }
 }
 
@@ -487,5 +558,5 @@ long Chrome_GoalTarget(void) { return gGoalTarget; }
 void Chrome_NoteWords(void)
 {
     if (gWords < 0) gWords = CountWords();
-    gLastCount = gWords;
+    Credit();
 }

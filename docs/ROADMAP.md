@@ -113,13 +113,15 @@ and the typewriter app icon.
 - **About and Help:** built (committed, build held): About card with the
   QR code to the Issues page; Help generated from the command table,
   searchable, Cmd-?. DESIGN.md.
-- **Focus, stages B and C:** progress line and centred goal counter;
-  the celebration (comps C1-C3, Robert to pick).
-- **Stats for Writers** (DCR): a drawer blade of totals (words typed, time
-  writing, documents made, goals met; per writing), a dot on its row when
-  a milestone is new, the first at 1,000 words typed with a thank-you and
-  a request for feedback. Milestones are one table (what to count, the
-  threshold, the message), documented for adding more.
+- **Focus, stages B and C:** built: centred goal, filling line; at the
+  goal a bell, the roll to "Congratulations", and a celebration square.
+- **Celebrations:** built: engine, deck, Quiet switch, test-only gallery;
+  three animations (paper, fireworks, confetti). Next: Robert winnows the
+  20 proposals to 14 more, built in this milestone.
+- **Stats for Writers** (DCR): built: blade, row dot, totals, per-writing
+  totals, milestone table with the 1,000-word thank-you. Next:
+  per-writing milestones (lengths, TKs all filled, Book chapters).
+- **Next TK in the find bar** (TK mode): built.
 - **TK dot in the drawer** beside documents that still have a placeholder
   (built: a small dot at the row's right end; the open document read from
   memory, others from disk in 2 KB pieces, cached by modified date; the
@@ -355,6 +357,9 @@ Launch got slower around builds 81-90. Before changing anything, measure:
 
 ## Readying for release
 
+- **Turn off the Celebration Gallery:** set `kCelebrationGallery` to 0 in
+  celebrate.h after the final polish of the celebrations (it's for judging
+  them in test builds only).
 - **The product's long-term name.** "Mac MD Write" is a placeholder:
   "Mac" is Apple's trademark and may be a problem even for an app for
   40-year-old computers (flagged in the first milestone). Choose the name

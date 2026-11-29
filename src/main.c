@@ -32,6 +32,8 @@
 #include "links.h"
 #include "findbar.h"
 #include "about.h"
+#include "celebrate.h"
+#include "stats.h"
 
 static char gLinkURL[256];
 
@@ -598,6 +600,7 @@ static void HandleEvent(EventRecord *ev)
                 Bar_Draw();              /* over the strip while open */
                 Pill_Redraw();           /* a card floats over the page again */
                 Palette_Redraw();
+                Cel_Redraw();
                 About_Draw();
             }
             EndUpdate(gWindow);
@@ -695,6 +698,7 @@ int main(void)
     Palette_Init(gWindow);
     Bar_Init(gWindow);
     About_Init(gWindow);
+    Cel_Init(gWindow);
     gT[tInit] = TickCount();
     Ed_Hold(true);               /* no drawing while it opens: the first
                                     update draws the page once */
@@ -723,7 +727,7 @@ int main(void)
     while (!gQuit) {
         if (gHasWNE) {
             gotEvent = WaitNextEvent(everyEvent, &ev,
-                                     Chrome_Hovering() ? 1 : 15, NULL);
+                                     (Chrome_Hovering() || Cel_Active()) ? 1 : 15, NULL);
         } else {
             SystemTask();
             gotEvent = GetNextEvent(everyEvent, &ev);
@@ -731,6 +735,8 @@ int main(void)
         if (gotEvent)
             HandleEvent(&ev);
         UpdateCursor();
+        if (Cel_Active() && (Lib_IsOpen() || Drawer_IsOpen() || Palette_IsOpen() || About_IsOpen()))
+            Cel_Stop();                  /* the page is covered: no animation */
         if (Lib_IsOpen())
             Lib_Idle();
         else if (Drawer_IsOpen())
@@ -743,11 +749,13 @@ int main(void)
             Ed_Idle();
             Chrome_Idle();
             Bar_Idle();
+            Cel_Idle();                  /* a celebration's next frame */
             if (!Bar_IsOpen() && Chrome_TakeHoverOpen())
                 Drawer_OpenByHover();    /* the bar covers the hamburger */
         }
         Doc_Idle();
     }
+    Stats_Flush(true);           /* what Stats for Writers hasn't written */
     Files_CloseAll();            /* no folder left "busy" for the Finder */
     Chrome_ShowMenuBar();
     return 0;

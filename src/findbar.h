@@ -13,6 +13,7 @@ Boolean Bar_IsOpen(void);
 Boolean Bar_IsViewing(void);           /* a past version is shown */
 short   Bar_Height(void);
 void    Bar_OpenFind(void);            /* Cmd-F */
+void    Bar_NextTK(void);              /* the bar in TK mode, next TK */
 void    Bar_Next(short dir);           /* Cmd-G (1), Cmd-Shift-G (-1) */
 void    Bar_Replace(Boolean all);
 void    Bar_Close(void);               /* Esc; a version: back to now */

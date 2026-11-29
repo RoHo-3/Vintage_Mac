@@ -29,6 +29,7 @@ set(SOURCES
     src/textbuf.c
     src/MacMDWrite.r
     src/icons.r
+    src/sounds.r
     src/fonts.r
 )
 
