@@ -159,6 +159,14 @@ validates and adjusts.
   1-bit-friendly move, such as the blade closing as the title bar and
   frame draw in, or a zoom-rect outline like the Finder's opening a
   window, and keep it quick on an SE/30 (part of the native-look pass).
+- **The bell is silent (first thing for 0.07).** 190: no sound at a goal
+  or from Bell only, though the same Sound Driver bell rang in 178's
+  gallery test after a restart (it was silent there first, after the
+  Sound control panel had played sounds). Lead: once the Sound Manager
+  has played, it holds the sound hardware for that boot and the older
+  .Sound driver can't get it back. Test from a cold boot with our app
+  the first to make a sound; if that rings, find a Sound Manager route
+  Snow voices in the background instead (and confirm on the SE/30).
 - **Help: collapse the header** (Robert, 0.06 review): a triangle at the
   top of Help folds away the text and QR code, leaving only the Search
   row (Search, Next, Previous); the panel slides up so more of Help shows.
