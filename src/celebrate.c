@@ -201,56 +201,8 @@ static short Arc(short f)
     return k[f < 0 ? 0 : f > 20 ? 20 : f];
 }
 
-/* Carriage return: the carriage slides across, then the bell swings. */
-static void A_Carriage(short f)
-{
-    short x = f < 12 ? 8 + f * 4 : 8;    /* slides right, then snaps back */
-    Rect r;
-    Icon32(kTypewriter, 32, 54);
-    SetRect(&r, x, 46, x + 44, 52); FrameRect(&r);
-    MoveTo(x - 4, 49); LineTo(x, 49);    /* the return lever */
-    if (f >= 12) {                       /* the bell, swinging */
-        short sw = (f & 1) ? 3 : -3;
-        SetRect(&r, 74, 14, 86, 24); FrameOval(&r);
-        MoveTo(80, 24); LineTo(80 + sw, 30);
-        if (f < 16) { MoveTo(70, 12); LineTo(66, 8); MoveTo(90, 12); LineTo(94, 8); }
-        Words(10);
-    }
-}
 
-/* Typebars swing up one at a time and stamp D O N E. */
-static void A_Typebars(short f)
-{
-    static const char kW[4] = { 'D', 'O', 'N', 'E' };
-    short i;
-    TextFont(3); TextSize(14); TextFace(bold);
-    for (i = 0; i < 4; i++) {
-        short at = 2 + i * 4, x = 16 + i * 18;
-        if (f >= at && f < at + 2) { MoveTo(48, 86); LineTo(x + 5, 34); }   /* the bar */
-        if (f >= at + 1) { MoveTo(x, 40); DrawChar(kW[i]); }
-    }
-    TextFace(0);
-    MoveTo(20, 86); LineTo(76, 86);      /* the basket */
-    if (f >= 19) Words(64);
-}
 
-/* A page folds itself into a plane and loops away, a dotted trail behind. */
-static void A_Plane(short f)
-{
-    Rect r;
-    if (f < 5) {                         /* folding: the page narrows to a dart */
-        short w = 30 - f * 5;
-        SetRect(&r, 48 - w / 2, 40, 48 + w / 2 + 6, 70); FrameRect(&r);
-        MoveTo(48, 40); LineTo(48, 70);
-    } else {
-        short k, x = 6 + (f - 5) * 6, y = 60 - Arc((f - 5) * 2) / 30;
-        for (k = 5; k < f; k++)          /* the trail */
-            Dot(10 + (k - 5) * 6, 64 - Arc((k - 5) * 2) / 30);
-        Poly4(x, y, x - 12, y - 5, x - 8, y, x - 12, y + 4, false);
-        MoveTo(x - 8, y); LineTo(x, y);
-    }
-    if (f >= 14) Words(12);
-}
 
 /* A lighthouse on its rock: a striped tower, a lamp room under a little
    roof, and a beam that sweeps out over the sea, then the words. */
@@ -284,55 +236,8 @@ static void A_Lighthouse(short f)
     if (f >= 14) Words(18);
 }
 
-/* Loose pages stack, a cover closes over them, a little thump. */
-static void A_Book(short f)
-{
-    Rect r;
-    short k, n = f < 8 ? f : 8;
-    for (k = 0; k < n; k++) {            /* the stack builds */
-        SetRect(&r, 26 + (k & 1), 72 - k * 2, 66 + (k & 1), 76 - k * 2);
-        EraseRect(&r); FrameRect(&r);
-    }
-    if (f >= 9 && f < 15) {              /* the cover swings down */
-        short h = 40 - (f - 9) * 7;
-        Poly4(26, 58, 66, 58, 66 + h / 4, 58 - h, 26 + h / 4, 58 - h, false);
-    }
-    if (f >= 15) {                       /* closed */
-        SetRect(&r, 24, 52, 70, 60); PaintRect(&r);
-        SetRect(&r, 24, 52, 28, 76); PaintRect(&r);
-        if (f < 18) { MoveTo(18, 70); LineTo(14, 70); MoveTo(76, 70); LineTo(80, 70); }
-        Words(14);
-    }
-}
 
-/* A quill signs a looping flourish. */
-static void A_Quill(short f)
-{
-    static const signed char kX[20] = { 10,16,22,28,32,30,26,28,36,44,50,52,48,46,54,62,70,76,80,86 };
-    static const signed char kY[20] = { 70,66,64,66,72,78,72,64,62,66,72,78,72,64,62,66,72,74,70,66 };
-    short k, n = f < 20 ? f : 19;
-    Rect r;
-    MoveTo(kX[0], kY[0]);
-    for (k = 1; k <= n; k++) LineTo(kX[k], kY[k]);
-    /* the quill at the pen's point: a shaft and a feather */
-    MoveTo(kX[n], kY[n]); LineTo(kX[n] + 14, kY[n] - 24);
-    SetRect(&r, kX[n] + 8, kY[n] - 30, kX[n] + 18, kY[n] - 14); FrameOval(&r);
-    if (f >= 14) Words(18);
-}
 
-/* A drop falls into an inkwell and splashes up into stars. */
-static void A_Ink(short f)
-{
-    Rect r;
-    short k;
-    SetRect(&r, 36, 72, 60, 88); FrameRect(&r);       /* the well */
-    SetRect(&r, 40, 66, 56, 74); FrameOval(&r);
-    if (f < 7) { SetRect(&r, 46, 8 + f * 8, 50, 13 + f * 8); PaintOval(&r); }
-    else if (f < 10) for (k = 0; k < 6; k++) Dot(40 + k * 3, 64 - (f - 7) * 3 - (k & 1) * 2);
-    else for (k = 0; k < 5; k++)
-        Star(20 + k * 14, 60 - (f - 10) * 4 - (k % 3) * 6);
-    if (f >= 14) Words(14);
-}
 
 /* Stars appear one by one and join into a check mark. */
 static void A_Stars(short f)
@@ -354,21 +259,6 @@ static void A_Stars(short f)
     if (f >= 15) Words(80);
 }
 
-/* A crumpled page arcs into a wastebasket. Swish. */
-static void A_Shot(short f)
-{
-    Rect r;
-    Poly4(66, 64, 88, 64, 85, 90, 69, 90, false);            /* the basket */
-    MoveTo(71, 70); LineTo(72, 88); MoveTo(77, 70); LineTo(77, 88); MoveTo(83, 70); LineTo(82, 88);
-    if (f < 13) {
-        short x = 8 + f * 5, y = 70 - Arc(f * 20 / 13) / 18;
-        SetRect(&r, x - 4, y - 4, x + 4, y + 4); FrameOval(&r);
-        MoveTo(x - 2, y - 1); LineTo(x + 2, y + 1);           /* creases */
-    } else if (f < 16) {
-        MoveTo(62, 60); LineTo(58, 56); MoveTo(92, 60); LineTo(95, 56);   /* swish */
-    }
-    if (f >= 14) Words(16);
-}
 
 /* A small rocket lifts off on a dotted trail. */
 static void A_Rocket(short f)
@@ -386,39 +276,356 @@ static void A_Rocket(short f)
     if (f >= 12) Words(40);
 }
 
-/* A paper crane flaps twice and glides across. */
+
+
+
+
+/* A polygon from a list of points: 'f' frame, 'p' paint (pen pattern),
+   'e' erase then frame (covers what's behind it). */
+static void PolyN(const short *p, short n, char mode)
+{
+    short k;
+    PolyHandle h = OpenPoly();
+    MoveTo(p[0], p[1]);
+    for (k = 1; k < n; k++) LineTo(p[2 * k], p[2 * k + 1]);
+    LineTo(p[0], p[1]);
+    ClosePoly();
+    if (mode == 'p') PaintPoly(h);
+    else { if (mode == 'e') ErasePoly(h); FramePoly(h); }
+    KillPoly(h);
+}
+
+/* Carriage return: one typewriter, the carriage riding on top of it. The
+   carriage steps left as a line is typed, the bell rings near the end,
+   the lever throws it back and the paper feeds up a line. */
+static void A_Carriage(short f)
+{
+    static const short kBody[8] = { 20, 60, 76, 60, 84, 84, 12, 84 };
+    short cx, k, line = f < 10 ? f : 10, fed = f >= 11 ? 4 : 0;
+    Rect r;
+    cx = f < 10 ? 29 - f * 3 / 2 : 29;   /* steps left while typing; thrown back */
+    if (f == 10) cx = 21;                /* (mid-throw) */
+    /* the paper, in the carriage: earlier lines, the line being typed */
+    SetRect(&r, cx + 16, 28, cx + 44, 54); EraseRect(&r); FrameRect(&r);
+    for (k = 0; k < 2; k++) {
+        short y = 38 + k * 4 - fed;
+        MoveTo(cx + 19, y); LineTo(cx + 19 + (k ? 18 : 22), y);
+    }
+    if (fed) { MoveTo(cx + 19, 42); LineTo(cx + 34, 42); }   /* the finished line */
+    else if (line > 0) { MoveTo(cx + 19, 46); LineTo(cx + 19 + line * 3 / 2, 46); }
+    /* the carriage: the platen roller and its knobs, the return lever */
+    SetRect(&r, cx, 52, cx + 60, 60); EraseRect(&r); FrameRoundRect(&r, 8, 8);
+    SetRect(&r, cx - 3, 53, cx, 59); PaintRect(&r);
+    SetRect(&r, cx + 60, 53, cx + 63, 59); PaintRect(&r);
+    MoveTo(cx - 2, 54); LineTo(cx - 9, 46);
+    SetRect(&r, cx - 12, 43, cx - 7, 47); PaintRect(&r);
+    /* the body, under the carriage: keys, and the base */
+    PolyN(kBody, 4, 'e');
+    for (k = 0; k < 9; k++) {
+        SetRect(&r, 22 + k * 6, 66, 25 + k * 6, 68); PaintRect(&r);
+        SetRect(&r, 19 + k * 7, 72, 22 + k * 7, 74); PaintRect(&r);
+    }
+    SetRect(&r, 34, 78, 62, 80); PaintRect(&r);   /* the space bar */
+    SetRect(&r, 10, 84, 86, 88); PaintRect(&r);
+    if (f >= 8 && f < 12) {              /* the bell, near the line's end */
+        MoveTo(80, 56); LineTo(84, 52);
+        MoveTo(82, 58); LineTo(87, 57);
+        MoveTo(78, 54); LineTo(80, 49);
+    }
+    if (f >= 12) Words(12);
+}
+
+/* Typebars: from the basket at the front of the machine, one key's bar
+   swings up at a time, its type slug strikes, and D O N E appears. */
+static void A_Typebars(short f)
+{
+    static const char kW[4] = { 'D', 'O', 'N', 'E' };
+    static const signed char kRimX[9] = { 77, 72, 66, 57, 48, 39, 30, 24, 19 };
+    static const signed char kRimY[9] = { 74, 83, 89, 94, 95, 94, 89, 83, 74 };
+    static const signed char kInX[9] = { 61, 59, 56, 52, 48, 44, 40, 37, 35 };
+    static const signed char kInY[9] = { 70, 74, 77, 79, 80, 79, 77, 74, 70 };
+    static const signed char kPick[4] = { 7, 5, 3, 1 };   /* each letter's bar */
+    short i, k;
+    Rect r;
+    /* the basket: a half bowl of bars resting on their pivots, all
+       pointing in toward where they strike */
+    SetRect(&r, 18, 36, 78, 96);
+    PenPat(&qd.ltGray); PaintArc(&r, 90, 180); PenNormal();
+    FrameArc(&r, 90, 180);
+    MoveTo(18, 66); LineTo(77, 66);
+    for (k = 0; k < 9; k++) {
+        Boolean out = false;
+        for (i = 0; i < 4; i++)          /* (a bar that's up isn't resting) */
+            if (kPick[i] == k && f >= 2 + i * 4 && f < 4 + i * 4) out = true;
+        if (out) continue;
+        MoveTo(kRimX[k], kRimY[k]); LineTo(kInX[k], kInY[k]);
+        SetRect(&r, kInX[k] - 1, kInY[k] - 1, kInX[k] + 2, kInY[k] + 2); PaintRect(&r);
+    }
+    TextFont(3); TextSize(14); TextFace(bold);
+    MoveTo(10, 32); LineTo(86, 32);      /* the paper's line */
+    for (i = 0; i < 4; i++) {
+        short at = 2 + i * 4, x = 16 + i * 18;
+        short b = kPick[i];
+        if (f >= at && f < at + 2) {     /* the bar swings up, its slug strikes */
+            MoveTo(kRimX[b], kRimY[b]); LineTo(x + 5, 30);
+            SetRect(&r, x + 2, 24, x + 9, 31); PaintRect(&r);
+        } else if (f >= at + 2) { MoveTo(x, 28); DrawChar(kW[i]); }
+    }
+    TextFace(0);
+    if (f >= 19) Words(48);
+}
+
+/* A sheet folds in half, a corner folds down, then the point; it flies
+   off in a loop, a dotted trail behind. */
+static void A_Plane(short f)
+{
+    Rect r;
+    if (f < 2) {                         /* the sheet */
+        SetRect(&r, 34, 34, 62, 72); FrameRect(&r);
+    } else if (f < 4) {                  /* in half: the crease on the left */
+        SetRect(&r, 41, 34, 55, 72); FrameRect(&r);
+        MoveTo(42, 35); LineTo(42, 71);
+    } else if (f < 6) {                  /* a corner folds down: a triangle */
+        static const short kHalf[8] = { 41, 34, 55, 48, 55, 72, 41, 72 };
+        static const short kFlap[6] = { 41, 34, 55, 48, 41, 48 };
+        PolyN(kHalf, 4, 'f');
+        PenPat(&qd.ltGray); PolyN(kFlap, 3, 'p'); PenNormal();   /* the flap, */
+        PolyN(kFlap, 3, 'f');            /* folded over the sheet */
+    } else if (f < 7) {                  /* and again: the dart */
+        static const short kDart[8] = { 66, 52, 30, 42, 40, 52, 30, 60 };
+        PolyN(kDart, 4, 'f');            /* the dart, turned to fly */
+        MoveTo(40, 52); LineTo(66, 52);
+    } else {
+        short k, x = 6 + (f - 7) * 7, y = 60 - Arc((f - 7) * 20 / 12) / 30;
+        for (k = 7; k < f; k++)          /* the trail */
+            Dot(10 + (k - 7) * 7, 64 - Arc((k - 7) * 20 / 12) / 30);
+        Poly4(x, y, x - 14, y - 6, x - 9, y, x - 14, y + 4, false);
+        MoveTo(x - 9, y); LineTo(x, y);
+    }
+    if (f >= 15) Words(12);
+}
+
+/* Loose pages stack up on the back board; the spine and front board fold
+   round them: a book, the same board top and bottom. */
+static void A_Book(short f)
+{
+    Rect r;
+    short k, n = f < 9 ? f : 9;
+    SetRect(&r, 24, 76, 72, 80); PaintRect(&r);   /* the back board */
+    for (k = 0; k < n; k++) {            /* the pages build */
+        short y = 73 - k * 2 - (k ? 1 : 0);
+        SetRect(&r, 26 + (k == n - 1 && f < 9 ? 2 : 0), y, 70, y + 3);
+        EraseRect(&r); FrameRect(&r);
+    }
+    if (f >= 9) {                        /* the spine */
+        SetRect(&r, 20, 52, 24, 80); PaintRect(&r);
+    }
+    if (f >= 9 && f < 14) {              /* the front board swings over */
+        static const short kDx[5] = { 0, 16, 30, 40, 46 }, kDy[5] = { 46, 42, 32, 18, 8 };
+        short i = f - 9;
+        static short p[8];
+        p[0] = 22; p[1] = 52; p[2] = 22 + kDx[i]; p[3] = 52 - kDy[i];
+        p[4] = 22 + kDx[i] + 3; p[5] = 52 - kDy[i] + 3; p[6] = 25; p[7] = 55;
+        PolyN(p, 4, 'p');
+    }
+    if (f >= 14) {                       /* closed: a C round the pages */
+        SetRect(&r, 20, 52, 72, 56); PaintRect(&r);
+        if (f < 17) { MoveTo(14, 66); LineTo(10, 66); MoveTo(78, 66); LineTo(82, 66); }
+        Words(16);
+    }
+}
+
+/* A quill writes "the end" in a joined hand, then crosses the t. */
+static const signed char kEndX[] = {
+    8,12,14,14,16,19,  21,24,22,20,20,20,23,26,26,28,  31,34,32,29,30,33,36,  -1,
+    44,48,46,43,44,47,50,  52,53,53,56,58,58,60,  66,62,60,62,66,67,68,68,70,73,  -1,
+    10,18 };
+static const signed char kEndY[] = {
+    70,64,54,70,72,70,  60,54,52,56,72,66,63,64,72,72,  68,65,63,66,71,72,70,  -1,
+    68,65,63,66,71,72,70,  64,72,66,63,65,72,72,  64,64,68,72,70,64,52,70,72,70,  -1,
+    60,60 };
+#define kEndN ((short)sizeof kEndX)
+
+static void A_Quill(short f)
+{
+    short k, n = f < 15 ? (short)(((long)f * kEndN + 14) / 15) : kEndN, last = 0;
+    Rect r;
+    Boolean up = true;
+    for (k = 0; k < n; k++) {
+        if (kEndX[k] < 0) { up = true; continue; }
+        if (up) MoveTo(kEndX[k], kEndY[k]); else LineTo(kEndX[k], kEndY[k]);
+        up = false;
+        last = k;
+    }
+    if (f < 16) {                        /* the quill at the point */
+        static short p[8];
+        short x = kEndX[last], y = kEndY[last];
+        MoveTo(x, y); LineTo(x + 16, y - 26);
+        p[0] = x + 8; p[1] = y - 12; p[2] = x + 13; p[3] = y - 34;
+        p[4] = x + 22; p[5] = y - 30; p[6] = x + 14; p[7] = y - 14;
+        PolyN(p, 4, 'f');
+    }
+    if (f >= 16) Words(24);
+}
+
+/* A drop falls into an inkwell; the ink springs up and opens into stars
+   that rise and spread like a fountain. */
+static void Sparkle(short x, short y, Boolean big)
+{
+    MoveTo(x - 3, y); LineTo(x + 3, y);
+    MoveTo(x, y - 3); LineTo(x, y + 3);
+    if (big) { MoveTo(x - 2, y - 2); LineTo(x + 2, y + 2); MoveTo(x - 2, y + 2); LineTo(x + 2, y - 2); }
+}
+
+static void A_Ink(short f)
+{
+    static const signed char kDx[6] = { -30, -18, -6, 6, 18, 30 };
+    static const signed char kH[6] = { 12, 21, 26, 25, 20, 13 };
+    Rect r;
+    short k;
+    /* the inkwell: a squat bottle, ink inside, a neck and lip */
+    SetRect(&r, 28, 70, 68, 92); EraseRect(&r); FrameRoundRect(&r, 12, 12);
+    SetRect(&r, 30, 80, 66, 90); PaintRoundRect(&r, 8, 8);
+    SetRect(&r, 41, 64, 55, 71); EraseRect(&r); FrameRect(&r);
+    SetRect(&r, 38, 61, 58, 65); EraseRect(&r); FrameRect(&r);
+    if (f < 7) {                         /* the drop */
+        SetRect(&r, 46, 4 + f * 8, 50, 10 + f * 8); PaintOval(&r);
+    } else if (f < 9) {                  /* the splash, a little crown */
+        MoveTo(44, 60); LineTo(41, 55); MoveTo(48, 60); LineTo(48, 54);
+        MoveTo(52, 60); LineTo(55, 55);
+    } else {                             /* stars fountain up and out */
+        short t = f - 9;                 /* 0..10 */
+        if (t > 8) t = 8;
+        for (k = 0; k < 6; k++) {
+            short x = 48 + kDx[k] * t / 8;
+            short y = 58 - (kH[k] * (16 * t - t * t)) / 64;   /* up, easing */
+            Sparkle(x, y, ((f + k) & 1) == 0);
+        }
+    }
+    if (f >= 14) Words(14);
+}
+
+/* A crumpled page arcs into the wastebasket: the Mac's can, lid off. */
+static void Ball(short x, short y, short f)
+{
+    static const signed char kRx[9] = { 7, 5, 0, -5, -7, -6, -1, 4, 7 };
+    static const signed char kRy[9] = { 0, -5, -7, -5, 0, 5, 7, 5, 1 };
+    static short p[18];
+    short k, s = f % 9;
+    for (k = 0; k < 9; k++) {            /* a lumpy outline that tumbles */
+        short j = (k + s) % 9, w = (k & 1) ? 1 : 0;
+        p[2 * k] = x + kRx[j] - (kRx[j] > 0 ? w : -w);
+        p[2 * k + 1] = y + kRy[j] - (kRy[j] > 0 ? w : -w);
+    }
+    PolyN(p, 9, 'e');
+    MoveTo(x - 3, y - 2); LineTo(x + 1, y);  /* creases */
+    MoveTo(x, y + 3); LineTo(x + 3, y - 1);
+}
+
+static void A_Shot(short f)
+{
+    static const short kCan[8] = { 66, 62, 92, 62, 89, 92, 69, 92 };
+    Rect r;
+    short k;
+    if (f < 14 && f >= 12) Ball(79, 58 + (f - 12) * 6, f);   /* dropping in */
+    PolyN(kCan, 4, 'e');                 /* the can */
+    SetRect(&r, 64, 59, 94, 63); EraseRect(&r); FrameRect(&r);   /* its rim */
+    for (k = 0; k < 4; k++) {            /* the ribs */
+        MoveTo(72 + k * 5, 66); LineTo(72 + k * 5 - (k < 2 ? 1 : 0), 88);
+    }
+    if (f < 12) {
+        short x = 10 + f * 6, y = 72 - Arc(f * 20 / 12) / 20;
+        Ball(x, y, f);
+    } else if (f >= 14 && f < 17) {      /* swish */
+        MoveTo(60, 54); LineTo(56, 50); MoveTo(98, 54); LineTo(95, 50);
+        MoveTo(79, 52); LineTo(79, 47);
+    }
+    if (f >= 15) Words(16);
+}
+
+/* An origami crane, wings beating, crosses the square and glides. */
+/* one shape, offset to the crane's place */
+static void CraneShape(const signed char *pt, short n, short x, short y, char mode)
+{
+    static short p[12];
+    short k;
+    for (k = 0; k < n; k++) { p[2 * k] = x + pt[2 * k]; p[2 * k + 1] = y + pt[2 * k + 1]; }
+    PolyN(p, n, mode);
+}
+
 static void A_Crane(short f)
 {
-    short x = 4 + f * 4, y = 46 - (f % 6 == 0 ? 2 : 0);
-    Boolean up = (f / 2) % 2 == 0 && f < 12;
-    Poly4(x, y, x + 14, y - 2, x + 22, y + 4, x + 8, y + 6, false);      /* body */
-    MoveTo(x + 22, y + 4); LineTo(x + 28, y - 4);                         /* neck */
-    MoveTo(x, y); LineTo(x - 4, y - 6);                                   /* tail */
-    if (up) Poly4(x + 8, y, x + 12, y - 16, x + 18, y - 14, x + 14, y, false);
-    else Poly4(x + 8, y + 4, x + 12, y + 18, x + 18, y + 16, x + 14, y + 4, false);
-    if (f >= 12) Words(80);
+    /* the classic folded crane, side on, facing right */
+    static const signed char kBody[8] = { -16, 0, 0, -7, 16, 0, 0, 14 };   /* keel below */
+    static const signed char kNeck[6] = { 4, 10, 28, -22, 13, 2 };
+    static const signed char kTail[6] = { -4, 10, -28, -22, -13, 2 };
+    static const signed char kWing[4][6] = {                 /* near wing */
+        { -7, -4, 7, -4, -6, -36 },      /* up */
+        { -8, -4, 8, -4, -26, -8 },      /* level, swept back */
+        { -7, 3, 7, 3, -4, 28 },         /* down */
+        { -8, -4, 8, -4, -26, -8 } };
+    static const signed char kFar[4][6] = {                  /* far wing */
+        { -5, -5, 8, -5, 3, -34 },
+        { -5, -5, 8, -5, -18, -16 },
+        { -5, 2, 8, 2, 6, 26 },
+        { -5, -5, 8, -5, -18, -16 } };
+    short x = 20 + (f < 13 ? f * 3 : 36 + (f - 13)), y = 50 + (f % 4 == 0 ? -3 : f % 4 == 2 ? 2 : 0);
+    short w = f >= 13 ? 1 : f % 4;       /* beats, then glides level */
+    PenPat(&qd.gray); CraneShape(kFar[w], 3, x, y, 'p'); PenNormal();
+    CraneShape(kFar[w], 3, x, y, 'f');
+    CraneShape(kTail, 3, x, y, 'e');
+    CraneShape(kNeck, 3, x, y, 'e');
+    MoveTo(x + 28, y - 22); LineTo(x + 33, y - 17);         /* the head, bent */
+    CraneShape(kBody, 4, x, y, 'e');
+    MoveTo(x - 16, y); LineTo(x + 16, y);                    /* its fold */
+    CraneShape(kWing[w], 3, x, y, 'e');
+    if (f >= 13) Words(84);
 }
 
-/* A ribbon banner unrolls from the middle, the words on it. */
+/* A ribbon banner unrolls from the middle: the band in front, a tail
+   folded behind each end, notched like a ribbon's cut end. */
 static void A_Banner(short f)
 {
-    short w = f < 10 ? f * 4 : 40;
+    short w = f < 9 ? 4 + f * 3 : 30;
+    static short p[10];
     Rect r;
-    SetRect(&r, 48 - w, 38, 48 + w, 60); FrameRect(&r);
-    Poly4(48 - w, 44, 48 - w - 10, 44, 48 - w - 6, 52, 48 - w - 10, 60, false);
-    Poly4(48 + w, 44, 48 + w + 10, 44, 48 + w + 6, 52, 48 + w + 10, 60, false);
-    if (f >= 10) Words(48);
+    short s;
+    for (s = -1; s <= 1; s += 2) {       /* the tails, behind and lower */
+        short e = 48 + s * w;            /* the band's end */
+        p[0] = e - s * 8;  p[1] = 40;
+        p[2] = e + s * 16; p[3] = 40;
+        p[4] = e + s * 9;  p[5] = 53;    /* the notch, the cut end */
+        p[6] = e + s * 16; p[7] = 66;
+        p[8] = e - s * 8;  p[9] = 66;
+        PolyN(p, 5, 'e');
+        p[0] = e - s * 8; p[1] = 58; p[2] = e; p[3] = 58; p[4] = e - s * 8; p[5] = 66;
+        PolyN(p, 3, 'p');                /* where it folds under: in shadow */
+    }
+    SetRect(&r, 48 - w, 28, 48 + w, 59); EraseRect(&r); FrameRect(&r);
+    if (f >= 9) Words(41);
 }
 
-/* A walker climbs to the peak and plants a flag. */
+/* A walker climbs the ridge to the snowy peak and plants a flag. */
+static const short kMtn[22] = { 4, 90, 16, 70, 23, 74, 34, 52, 40, 56, 50, 22,
+                                60, 46, 66, 42, 78, 64, 84, 60, 94, 90 };
 static void A_Summit(short f)
 {
-    short k, x, y;
-    Poly4(6, 90, 50, 20, 94, 90, 6, 90, false);              /* the mountain */
-    for (k = 0; k < 3; k++) { MoveTo(42 + k * 6, 30 + k * 4); LineTo(46 + k * 6, 30 + k * 4); }
-    if (f <= 10) { x = 14 + f * 34 / 10; y = 78 - f * 54 / 10; }
-    else { x = 46; y = 24; }
-    MoveTo(x, y - 10); LineTo(x, y - 3);                     /* the walker */
+    static const short kSnow[14] = { 44, 41, 50, 22, 58, 41, 55, 45, 52, 40, 48, 45, 46, 41 };
+    static const short kRidge[10] = { 16, 70, 23, 74, 34, 52, 40, 56, 50, 22 };
+    short x, y;
+    PenPat(&qd.ltGray); PolyN(kMtn, 11, 'p'); PenNormal();   /* rock, */
+    PolyN(kMtn, 11, 'f');
+    PolyN(kSnow, 7, 'e');                /* and a white cap of snow */
+    MoveTo(26, 82); LineTo(30, 76); MoveTo(70, 72); LineTo(74, 78);   /* rock */
+    MoveTo(36, 66); LineTo(38, 62);
+    if (f <= 10) {                       /* along the ridge, leg by leg */
+        long t = (long)f * 4;            /* 0..40: four legs of 10 */
+        short leg = (short)(t / 10), u = (short)(t % 10);
+        if (leg > 3) { leg = 3; u = 10; }
+        x = kRidge[2 * leg] + (kRidge[2 * leg + 2] - kRidge[2 * leg]) * u / 10;
+        y = kRidge[2 * leg + 1] + (kRidge[2 * leg + 3] - kRidge[2 * leg + 1]) * u / 10;
+    } else { x = 48; y = 24; }
+    MoveTo(x, y - 10); LineTo(x, y - 3);  /* the walker */
     MoveTo(x, y - 3); LineTo(x - 2, y); MoveTo(x, y - 3); LineTo(x + 2, y);
     MoveTo(x - 3, y - 8); LineTo(x + 3, y - 8);
     if (f >= 11) {
@@ -429,32 +636,38 @@ static void A_Summit(short f)
             else Poly4(52, top, 62, top + 1, 64, top + 5, 52, top + 6, true);
         }
     }
-    if (f >= 15) Words(70);
+    if (f >= 15) Words(76);
 }
 
 /* Snow swirls round a little house in a globe, then settles. */
 static void A_Globe(short f)
 {
-    static const signed char kA[10] = { 0, 3, 6, 9, 1, 4, 7, 10, 2, 8 };
-    static const signed char kR[10] = { 22, 14, 26, 18, 10, 24, 16, 20, 12, 25 };
+    static const signed char kA[12] = { 0, 3, 6, 9, 1, 4, 7, 10, 2, 8, 5, 11 };
+    static const signed char kR[12] = { 17, 11, 19, 14, 8, 18, 12, 15, 9, 19, 6, 13 };
+    static const short kBase[8] = { 31, 51, 65, 51, 72, 68, 24, 68 };
+    static const short kHouse[10] = { 41, 46, 41, 38, 48, 32, 55, 38, 55, 46 };
     Rect r;
     short k;
-    SetRect(&r, 18, 6, 78, 66); FrameOval(&r);
-    SetRect(&r, 26, 64, 70, 72); FrameRect(&r);              /* the base */
-    Poly4(40, 50, 56, 50, 56, 60, 40, 60, false);            /* the house */
-    Poly4(38, 50, 48, 42, 58, 50, 38, 50, false);
-    for (k = 0; k < 10; k++) {
+    SetRect(&r, 24, 6, 72, 54); FrameOval(&r);           /* the glass */
+    MoveTo(30, 46); LineTo(66, 46);                      /* the snow on the floor */
+    PolyN(kHouse, 5, 'f');                               /* the house */
+    MoveTo(41, 38); LineTo(55, 38);
+    SetRect(&r, 46, 41, 50, 46); FrameRect(&r);          /* its door */
+    for (k = 0; k < 12; k++) {
         short d = (kA[k] + f) % 12, x, y;
         if (f < 12) {
             x = 48 + kCos[d] * kR[k] / 100;
-            y = 36 + kSin[d] * kR[k] / 100;
+            y = 28 + kSin[d] * kR[k] / 100;
         } else {
             x = 48 + kCos[kA[k]] * kR[k] / 100;
-            y = 36 + kSin[kA[k]] * kR[k] / 100 + (f - 12) * 2;
-            if (y > 60) y = 60;
+            y = 28 + kSin[kA[k]] * kR[k] / 100 + (f - 12) * 2;
+            if (y > 45) y = 45;
         }
+        if (x >= 41 && x <= 55 && y >= 32 && y < 46) continue;   /* not on the house */
         Dot(x, y);
     }
+    PolyN(kBase, 4, 'e');                /* the base, the glass set into it */
+    MoveTo(28, 57); LineTo(68, 57);
     if (f >= 14) Words(80);
 }
 
@@ -587,15 +800,19 @@ static void Ding(void)
         if (!gDing) { gDingNote = 2; gDingErr = ResError(); SysBeep(1); return; }
         HNoPurge(gDing);
     }
+    HLock(gDing);
     if (!gChan && (e = SndNewChannel(&gChan, sampledSynth, 0x0080 /* mono */, NULL)) != noErr) {
-        gChan = NULL;
-        gDingNote = 3; gDingErr = e;
-        SysBeep(1);
+        gChan = NULL;                    /* no channel: play it the plain way, */
+        gDingNote = 3; gDingErr = e;     /* as the Sound control panel does */
+        if (SndPlay(NULL, (void *)gDing, false) != noErr) SysBeep(1);
         return;
     }
-    HLock(gDing);
     e = SndPlay(gChan, (void *)gDing, true);   /* async: typing goes on */
-    if (e != noErr) { gDingNote = 4; gDingErr = e; SysBeep(1); return; }
+    if (e != noErr) {
+        gDingNote = 4; gDingErr = e;
+        if (SndPlay(NULL, (void *)gDing, false) != noErr) SysBeep(1);
+        return;
+    }
     gDingNote = 1;
 }
 
