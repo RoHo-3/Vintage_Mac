@@ -26,7 +26,8 @@ static Boolean gViewing, gWantDiffs;     /* (defined below with the viewing code
 #define kFrameR (kLeft + kColumnW + 21)   /* right (outer lines) */
 #define kBand 12                         /* a past version: the frame's top and
                                             bottom bands, as at the sides */
-static short ViewBand(void) { return (gViewing && gWantDiffs) ? kBand : 0; }
+static Boolean gFramed;                  /* the find bar is open: a window */
+static short ViewBand(void) { return gFramed ? kBand : 0; }
 #define kTopPad       gTopPad
 #define kBottomPad    14
 #define kBlinkTicks   30
@@ -522,7 +523,7 @@ static void DrawLine(long line, short y)
     }
     SetRect(&r, 0, y, gWin->portRect.right - 2, y + h);
     EraseRect(&r);
-    if (gViewing && gWantDiffs) Margins(y, y + h, screenY - y);
+    if (gFramed) Margins(y, y + h, screenY - y);
     if (line >= LY_Count())
         goto done;
 
@@ -661,7 +662,7 @@ static void DrawLines(long from, long to)
     if (from >= LY_Count() && y < bottom) {  /* clear below the last line */
         SetRect(&r, 0, y, gWin->portRect.right - 2, Bottom());
         EraseRect(&r);
-        if (gViewing && gWantDiffs) Margins(y, Bottom(), 0);
+        if (gFramed) Margins(y, Bottom(), 0);
     }
     DrawHairline(false);
 }
@@ -685,7 +686,7 @@ void Ed_DrawAll(void)
            blank first (opening and closing the drawer, the Library) */
         SetRect(&r, 0, top, gWin->portRect.right, LineTop(gTop));
         EraseRect(&r);
-        if (gViewing && gWantDiffs) Margins(top, LineTop(gTop), 0);
+        if (gFramed) Margins(top, LineTop(gTop), 0);
         SetRect(&r, gWin->portRect.right - 2, kStripH, gWin->portRect.right,
                 Bottom());
         EraseRect(&r);
@@ -2068,6 +2069,19 @@ static Boolean TKAt(long p, long len)
 }
 
 /* ---- find, replace and viewing a version: the editor's side ----------- */
+
+/* The find bar opens or closes: the page starts px lower, and while the
+   bar is open the page is framed like a window (a modal dialog's border,
+   dimmed outside it). */
+void Ed_SetFrame(Boolean on, short px)
+{
+    if (gFramed == on && gInset == px) return;
+    gFramed = on;
+    gInset = px;
+    gTopPad = kTopPadBase + px + ViewBand();
+    ScrollToCaret();
+    Ed_DrawAll();
+}
 
 void Ed_SetTopInset(short px)            /* the page starts px lower (find bar) */
 {

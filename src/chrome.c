@@ -457,7 +457,7 @@ static void ShowFooter(void)
 #if defined(DIAG_NO_CHROME) || defined(DIAG_MINIMAL)
     return;
 #endif
-    if (gShown || !gWin || gHold || Bar_IsViewing()) return;   /* (not on Help or a version) */
+    if (gShown || !gWin || gHold || Bar_IsOpen()) return;   /* (not under the find bar's window) */
     gShown = true;
     SetPort(gWin);
     DrawStatus();

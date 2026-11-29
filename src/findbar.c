@@ -28,13 +28,18 @@
 #include <ToolUtils.h>
 #include <TextEdit.h>
 
-#define kRowH   22
-#define kBarH   (2 * kRowH)              /* both rows, always */
-#define kHelpPanel 90                    /* Help: the header with the QR code */
-#define kHelpH  (20 + kHelpPanel + kRowH)
-#define kLabelW 52
-#define kFieldX 60
+/* The bar is a window's top (0.06 review, comps B-E): a System 6 title
+   bar, then a panel of rows; the page below is framed with a modal
+   dialog's border (editor.c, Ed_SetFrame). */
+#define kTitleH 19                       /* the title bar (its line at 18) */
+#define kRowH   24                       /* a panel row: room for a default
+                                            button's ring */
+#define kHelpBody 86                     /* Help: Robert's text and the QR code */
+#define kFieldX 76
 #define kFieldW 170
+#define kBtnX   318                      /* the two buttons on each row */
+#define kBtnW1  60
+#define kBtnW2  70
 
 enum { kFocusPage, kFocusFind, kFocusRepl };
 
@@ -51,7 +56,9 @@ static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
 static unsigned long gSeenEdit;          /* recount after the page changes */
 static Boolean gTK;                      /* TK mode: Next TK, the TK rule */
 static void SetTK(Boolean on);
-static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB;
+void Bar_OpenReplace(void);
+static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB, gCloseR;
+static Boolean gWithRepl;                /* Find and Replace: the second row */
 
 /* the version being viewed */
 #define kMaxVers 60
@@ -80,8 +87,14 @@ static void Cat(unsigned char *p, const unsigned char *q)
 Boolean Bar_IsOpen(void) { return gMode != 0; }
 Boolean Bar_IsViewing(void) { return gMode == 'h' || gMode == 'H'; }   /* read only */
 Boolean Bar_IsHelp(void) { return gMode == 'H'; }
-short   Bar_Height(void) { return gMode == 'H' ? kHelpH : gMode ? kBarH : 0; }
-static short FindTop(void) { return gMode == 'H' ? 20 + kHelpPanel : gMode == 'h' ? kRowH : 0; }
+short   Bar_Height(void)
+{
+    if (!gMode) return 0;
+    if (gMode == 'H') return kTitleH + kHelpBody + kRowH + 1;
+    if (gMode == 'f' && gWithRepl) return kTitleH + 2 * kRowH + 1;
+    return kTitleH + kRowH + 1;
+}
+static short FindTop(void) { return gMode == 'H' ? kTitleH + kHelpBody : kTitleH; }
 
 /* ---- drawing ------------------------------------------------------------ */
 
@@ -183,28 +196,58 @@ static void SyncFind(void)
     FieldText(gReplTE, gRepl);
 }
 
-static void DrawButton(Rect *r, const char *label)
+/* A Mac push button; the default one (Return) wears the thick ring. */
+static void DrawButton(Rect *r, const char *label, Boolean isDefault)
 {
     Str63 t;
+    Rect ring = *r;
     CStr(label, t);
-    EraseRect(r);
-    FrameRoundRect(r, 10, 10);
+    InsetRect(&ring, -4, -4);
+    EraseRect(&ring);
+    FrameRoundRect(r, 12, 12);
+    if (isDefault) { PenSize(3, 3); FrameRoundRect(&ring, 18, 18); PenNormal(); }
     UIFont(10, 0);
     MoveTo((r->left + r->right - StringWidth(t)) / 2, r->bottom - 4);
     DrawString(t);
 }
 
-static void DrawArrows(void)
+/* Pressed: inverted while the mouse holds it, as the Mac's own buttons. */
+static Boolean TrackButton(Rect *r)
 {
-    PolyHandle p;
-    p = OpenPoly();                      /* previous: points left */
-    MoveTo(gPrevR.left, gPrevR.top + 5); LineTo(gPrevR.left + 6, gPrevR.top);
-    LineTo(gPrevR.left + 6, gPrevR.top + 10); LineTo(gPrevR.left, gPrevR.top + 5);
-    ClosePoly(); PaintPoly(p); KillPoly(p);
-    p = OpenPoly();                      /* next: points right */
-    MoveTo(gNextR.left, gNextR.top); LineTo(gNextR.left + 6, gNextR.top + 5);
-    LineTo(gNextR.left, gNextR.top + 10); LineTo(gNextR.left, gNextR.top);
-    ClosePoly(); PaintPoly(p); KillPoly(p);
+    Boolean in = true;
+    Point m;
+    SetPort(gWin);
+    InvertRoundRect(r, 12, 12);
+    while (StillDown()) {
+        GetMouse(&m);
+        if (PtInRect(m, r) != in) { in = !in; InvertRoundRect(r, 12, 12); }
+    }
+    if (in) InvertRoundRect(r, 12, 12);
+    return in;
+}
+
+/* A System 6 window's title bar: six fine stripes, the title in a white
+   gap at the centre, the close box at the left. */
+static void TitleBar(const unsigned char *title)
+{
+    Rect r;
+    short k, w, right = gWin->portRect.right;
+    SetRect(&r, 0, 0, right, kTitleH);
+    EraseRect(&r);
+    for (k = 0; k < 6; k++) { MoveTo(1, 3 + k * 2); LineTo(right - 2, 3 + k * 2); }
+    UIFont(12, 0);                       /* the system font's size */
+    TextFont(0);                         /* Chicago, as a title bar has it */
+    w = StringWidth(title);
+    SetRect(&r, (right - w) / 2 - 8, 1, (right + w) / 2 + 8, kTitleH - 2);
+    EraseRect(&r);
+    MoveTo((right - w) / 2, 14);
+    DrawString(title);
+    SetRect(&gCloseR, 8, 3, 21, 16);     /* the close box, in its white gap */
+    r = gCloseR; InsetRect(&r, -2, 0);
+    EraseRect(&r);
+    SetRect(&r, gCloseR.left + 1, gCloseR.top + 1, gCloseR.right - 1, gCloseR.bottom - 1);
+    FrameRect(&r);
+    MoveTo(0, kTitleH - 1); LineTo(right, kTitleH - 1);
 }
 
 static void CountText(unsigned char *t)
@@ -223,33 +266,38 @@ static void DrawFindRow(short top)
     Rect r;
     Str63 t;
     UIFont(10, 0);
-    CStr(gTK ? "TKs" : gMode == 'H' ? "Search" : "Find", t);   /* Help says Search */
-    MoveTo(10, top + 15); DrawString(t);
-    SetRect(&gFindR, kFieldX, top + 3, kFieldX + kFieldW, top + 19);
+    CStr(gTK ? "TKs:" : gMode == 'f' ? "Find:" : "Search:", t);
+    MoveTo(14, top + 16); DrawString(t);
+    SetRect(&gFindR, kFieldX, top + 4, kFieldX + kFieldW, top + 20);
     DrawField(&gFindR, gFindTE);
-    SetRect(&r, gFindR.right + 6, top + 2, gFindR.right + 70, top + 19);
+    SetRect(&r, gFindR.right + 4, top + 2, kBtnX - 6, top + 22);
     EraseRect(&r);
     CountText(t);
     UIFont(9, 0);
-    MoveTo(gFindR.right + 10, top + 15); DrawString(t);
-    SetRect(&gPrevR, gFindR.right + 76, top + 6, gFindR.right + 83, top + 17);
-    SetRect(&gNextR, gFindR.right + 94, top + 6, gFindR.right + 101, top + 17);
-    DrawArrows();
+    MoveTo(gFindR.right + 8, top + 16); DrawString(t);
+    SetRect(&gNextR, kBtnX, top + 4, kBtnX + kBtnW1, top + 20);
+    SetRect(&gPrevR, gNextR.right + 12, top + 4, gNextR.right + 12 + kBtnW2, top + 20);
+    if (gMode == 'h') {                  /* a version: step through them */
+        DrawButton(&gNextR, "Older", false);
+        DrawButton(&gPrevR, "Newer", false);
+    } else {
+        DrawButton(&gNextR, "Next", true);   /* Return */
+        DrawButton(&gPrevR, "Previous", false);
+    }
 }
 
 static void VersionLabel(unsigned char *t)
 {
     Str31 n, s;
-    CStr("Viewing ", t);
+    t[0] = 0;
     s[0] = 0;                            /* (the stamp appends) */
     Doc_VersionStamp(gVers[gVersAt].time, s);
     {   short k; for (k = 1; k <= s[0]; k++) if (s[k] == '.') s[k] = ':'; }
     Cat(t, s);
-    CStr("  (", n); Cat(t, n);
+    CStr(", ", n); Cat(t, n);
     NumToString(gVersN - gVersAt, n); Cat(t, n);   /* 1 = the latest */
     CStr(" of ", n); Cat(t, n);
     NumToString(gVersN, n); Cat(t, n);
-    CStr(")", n); Cat(t, n);
 }
 
 void Bar_Draw(void)
@@ -261,55 +309,38 @@ void Bar_Draw(void)
     SetPort(gWin);
     SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
     EraseRect(&r);
-    if (gMode == 'H') {                  /* Help: black strip, then the header */
+    if (gMode == 'H') {                  /* Help: the title, the text and code */
         short qx = gWin->portRect.right - 12 - QR_Width(2);
-        SetRect(&r, 0, 0, gWin->portRect.right, 18);
-        PaintRect(&r);
-        TextMode(srcBic);
-        UIFont(10, bold);
-        CStr("Help", t); MoveTo(10, 13); DrawString(t);
-        UIFont(9, 0);
-        CStr("Esc returns to your writing", t);
-        MoveTo(gWin->portRect.right - 8 - StringWidth(t), 13); DrawString(t);
-        TextMode(srcOr);
-        UIFont(10, 0);                   /* Robert's words, wrapped beside the code */
+        CStr("Help", t);
+        TitleBar(t);
+        UIFont(10, 0);                   /* Robert's words, beside the code */
         About_Wrap("Thank you for using Mac MD Write. The Product Guide and this "
                    "Help section are here to help you get unstuck with using the "
                    "app. But if you get stuck, use your fancy phone and scan the "
                    "QR code. It opens a link to GitHub where you can create an "
                    "\"Issue\" with your question, or feedback.",
-                   14, 36, qx - 14 - 14, 13);
-        QR_Draw(qx, 22, 2);
-        MoveTo(0, 20 + kHelpPanel - 1);
-        LineTo(gWin->portRect.right, 20 + kHelpPanel - 1);
-        DrawFindRow(FindTop());
-    } else if (gMode == 'h') {           /* not the live text: black strip */
-        SetRect(&r, 0, 0, gWin->portRect.right, kRowH - 2);
-        PaintRect(&r);
-        TextMode(srcBic);                /* white on black */
-        UIFont(10, 0);
+                   14, kTitleH + 15, qx - 14 - 14, 13);
+        QR_Draw(qx, kTitleH + 2, 2);
+    } else if (gMode == 'h') {           /* a version: its date, where it sits */
         VersionLabel(lab);
-        MoveTo(10, 14); DrawString(lab);
-        UIFont(9, 0);
-        CStr("Cmd-< older   Cmd-> newer   Esc: now", t);
-        MoveTo(gWin->portRect.right - 8 - StringWidth(t), 14); DrawString(t);
-        TextMode(srcOr);
-        DrawFindRow(kRowH);
+        TitleBar(lab);
     } else {
-        DrawFindRow(0);
-        UIFont(9, 0);
-        CStr("Esc closes", t);
-        MoveTo(gWin->portRect.right - 8 - StringWidth(t), 15); DrawString(t);
-        UIFont(10, 0);
-        CStr("Replace", t);
-        MoveTo(10, kRowH + 15); DrawString(t);
-        SetRect(&gReplR, kFieldX, kRowH + 3, kFieldX + kFieldW, kRowH + 19);
-        DrawField(&gReplR, gReplTE);
-        SetRect(&gReplB, gReplR.right + 12, kRowH + 3, gReplR.right + 80, kRowH + 19);
-        SetRect(&gAllB, gReplB.right + 10, kRowH + 3, gReplB.right + 100, kRowH + 19);
-        DrawButton(&gReplB, "Replace");
-        DrawButton(&gAllB, "Replace All");
+        CStr(gWithRepl ? "Find and Replace" : gTK ? "Find TKs" : "Find", t);
+        TitleBar(t);
+        if (gWithRepl) {
+            short top = kTitleH + kRowH;
+            UIFont(10, 0);
+            CStr("Replace:", t);
+            MoveTo(14, top + 16); DrawString(t);
+            SetRect(&gReplR, kFieldX, top + 4, kFieldX + kFieldW, top + 20);
+            DrawField(&gReplR, gReplTE);
+            SetRect(&gReplB, kBtnX, top + 4, kBtnX + kBtnW1, top + 20);
+            SetRect(&gAllB, gReplB.right + 12, top + 4, gReplB.right + 12 + kBtnW2, top + 20);
+            DrawButton(&gReplB, "Replace", false);
+            DrawButton(&gAllB, "Replace All", false);
+        }
     }
+    DrawFindRow(FindTop());
     MoveTo(0, Bar_Height() - 1);
     LineTo(gWin->portRect.right, Bar_Height() - 1);
 }
@@ -334,7 +365,7 @@ static void RedrawFields(void)
     if (!gMode) return;
     SetPort(gWin);
     DrawFindRow(FindTop());
-    if (gMode == 'f') DrawField(&gReplR, gReplTE);
+    if (gMode == 'f' && gWithRepl) DrawField(&gReplR, gReplTE);
 }
 
 /* ---- finding -------------------------------------------------------------- */
@@ -392,8 +423,9 @@ static void BarOpen(char mode)
 {
     gMode = mode;
     Focus(kFocusFind);
-    Ed_SetTopInset(Bar_Height() - 20);   /* below the bar (the strip's 20 px
-                                            are already allowed) */
+    Chrome_HideForView();                /* a window: no word count or clock */
+    Ed_SetFrame(true, Bar_Height() - 20);   /* below the bar (the strip's 20 px
+                                            are already allowed), framed */
     Ed_SetHighlight(gFind);
     Recount();
     Bar_Draw();
@@ -416,6 +448,22 @@ void Bar_OpenFind(void)
 {
     if (gMode == 'h' || gMode == 'H') { Focus(kFocusFind); RedrawFields(); return; }
     if (gMode == 'f') { Focus(kFocusFind); RedrawFields(); return; }
+    gWithRepl = false;                   /* Find alone: one row */
+    BarOpen('f');
+}
+
+/* Cmd-K Replace: Find and Replace, the second row in place. */
+void Bar_OpenReplace(void)
+{
+    if (gMode == 'h' || gMode == 'H') { SysBeep(1); return; }   /* read only */
+    if (gMode == 'f' && gWithRepl) { Focus(kFocusRepl); RedrawFields(); return; }
+    gWithRepl = true;
+    if (gMode == 'f') {                  /* the bar grows a row */
+        Ed_SetFrame(true, Bar_Height() - 20);
+        Bar_Draw();
+        Focus(kFocusRepl);
+        return;
+    }
     BarOpen('f');
 }
 
@@ -431,7 +479,8 @@ void Bar_Close(void)
     Focus(kFocusPage);
     SetTK(false);
     Ed_SetHighlight(NULL);
-    Ed_SetTopInset(0);                   /* redraws the page */
+    gWithRepl = false;
+    Ed_SetFrame(false, 0);               /* redraws the page, unframed */
     Chrome_Draw();
 }
 
@@ -458,7 +507,7 @@ Boolean Bar_View(short i)
     gVersN = JR_Versions(gVers, kMaxVers);
     if (!gVersN) { SysBeep(1); return false; }
     if (i < 0 || i >= gVersN) i = gVersN - 1;
-    if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
+    if (gMode == 'f') { gMode = 0; gWithRepl = false; }
     if (!ShowVersion(i)) return false;
     BarOpen('h');
     Chrome_HideForView();                /* no word count, clock or save dot */
@@ -473,7 +522,7 @@ Boolean Bar_Help(void)
     Ptr t;
     long len;
     if (gMode == 'H') return true;
-    if (gMode == 'f') { gMode = 0; Ed_SetTopInset(0); }
+    if (gMode == 'f') { gMode = 0; gWithRepl = false; }
     if (!Help_Build(&t, &len)) { SysBeep(1); return false; }
     if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
@@ -531,7 +580,7 @@ Boolean Bar_Key(EventRecord *ev)
         return false;                    /* find: typing goes to the page */
     }
     if (ch == '\t') {
-        if (gMode == 'f') Focus(gFocus == kFocusFind ? kFocusRepl : kFocusFind);
+        if (gMode == 'f' && gWithRepl) Focus(gFocus == kFocusFind ? kFocusRepl : kFocusFind);
         RedrawFields();
         return true;
     }
@@ -638,6 +687,7 @@ Boolean Bar_Paste(void)
 void Bar_Replace(Boolean all)
 {
     long a, b, n;
+    if (gMode == 'f' && !gWithRepl) { Bar_OpenReplace(); return; }   /* nothing to put in yet */
     SyncFind();
     if (gSearchDirty) { gSearchDirty = false; Ed_SetHighlight(gFind); }
     if (gMode != 'f' || !gFind[0]) { SysBeep(1); return; }
@@ -675,19 +725,29 @@ Boolean Bar_Click(Point pt, Boolean shift)
         TEClick(pt, shift, gFindTE);
         return true;
     }
-    if (gMode == 'f' && PtInRect(pt, &gReplR)) {
+    if (PtInRect(pt, &gCloseR)) {        /* the close box: as Esc */
+        Rect r = gCloseR;
+        InsetRect(&r, 1, 1);
+        InvertRect(&r);
+        while (StillDown()) ;
+        Bar_Close();
+        return true;
+    }
+    if (gMode == 'f' && gWithRepl && PtInRect(pt, &gReplR)) {
         if (gFocus != kFocusRepl) Focus(kFocusRepl);
         SetPort(gWin);
         TEClick(pt, shift, gReplTE);
         return true;
     }
-    if (0) ;
-    else if (PtInRect(pt, &gPrevR) || (pt.h >= gPrevR.left - 4 && pt.h < gPrevR.right + 4
-             && pt.v >= gPrevR.top - 4 && pt.v < gPrevR.bottom + 4)) Go(-1, false);
-    else if (pt.h >= gNextR.left - 4 && pt.h < gNextR.right + 4
-             && pt.v >= gNextR.top - 4 && pt.v < gNextR.bottom + 4) Go(1, false);
-    else if (gMode == 'f' && PtInRect(pt, &gReplB)) Bar_Replace(false);
-    else if (gMode == 'f' && PtInRect(pt, &gAllB)) Bar_Replace(true);
+    if (PtInRect(pt, &gNextR)) {         /* Next, or Older on a version */
+        if (TrackButton(&gNextR)) { if (gMode == 'h') Bar_Step(-1); else Go(1, false); }
+    } else if (PtInRect(pt, &gPrevR)) {  /* Previous, or Newer */
+        if (TrackButton(&gPrevR)) { if (gMode == 'h') Bar_Step(1); else Go(-1, false); }
+    } else if (gMode == 'f' && gWithRepl && PtInRect(pt, &gReplB)) {
+        if (TrackButton(&gReplB)) Bar_Replace(false);
+    } else if (gMode == 'f' && gWithRepl && PtInRect(pt, &gAllB)) {
+        if (TrackButton(&gAllB)) Bar_Replace(true);
+    }
     RedrawFields();
     return true;
 }
