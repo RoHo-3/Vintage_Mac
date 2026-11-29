@@ -56,7 +56,7 @@ static WindowPtr gWin;
 static GrafPort  gPort;                  /* the off-screen square */
 static Boolean   gPortOK;
 static short     gAnim = -1, gFrame;
-static unsigned long gNext, gEnd;
+static unsigned long gNext, gEnd, gLastEnd;   /* gLastEnd: when one last ended */
 static Rect      gAt;                    /* where it is on the page */
 static Str63     gLine1, gLine2;
 static SndChannelPtr gChan;
@@ -502,6 +502,26 @@ void Cel_Init(WindowPtr w)
 
 Boolean Cel_Active(void) { return gAnim >= 0; }
 
+/* While it plays, the window's clip leaves the square (and its shadow)
+   out, so the page's own redraws while typing can't paint over it. */
+static void Fence(Boolean on)
+{
+    RgnHandle all, sq;
+    Rect r;
+    SetPort(gWin);
+    if (!on) { ClipRect(&gWin->portRect); return; }
+    all = NewRgn();
+    sq = NewRgn();
+    if (!all || !sq) { if (all) DisposeRgn(all); if (sq) DisposeRgn(sq); return; }
+    RectRgn(all, &gWin->portRect);
+    SetRect(&r, gAt.left, gAt.top, gAt.left + kSq + 3, gAt.top + kSq + 3);
+    RectRgn(sq, &r);
+    DiffRgn(all, sq, all);
+    SetClip(all);
+    DisposeRgn(all);
+    DisposeRgn(sq);
+}
+
 static void DrawFrame(void)
 {
     Rect r;
@@ -514,6 +534,7 @@ static void DrawFrame(void)
     PenNormal();
     FrameRect(&gPort.portRect);
     SetPort(gWin);
+    ClipRect(&gWin->portRect);           /* the square itself may draw here */
     r = gAt;
     r.right = r.left + kSq;
     r.bottom = r.top + kSq;
@@ -522,6 +543,7 @@ static void DrawFrame(void)
     PaintRect(&r);                       /* shadow */
     SetRect(&r, gAt.left + kSq, gAt.top + 3, gAt.left + kSq + 3, gAt.top + kSq);
     PaintRect(&r);
+    Fence(true);                         /* and nothing else may */
     SetPort(old);
 }
 
@@ -530,6 +552,8 @@ void Cel_Stop(void)
     Rect r;
     if (gAnim < 0) return;
     gAnim = -1;
+    gLastEnd = TickCount();
+    Fence(false);                        /* the page may draw there again */
     SetPort(gWin);
     SetRect(&r, gAt.left, gAt.top, gAt.left + kSq + 3, gAt.top + kSq + 3);
     InvalRect(&r);                       /* the page underneath comes back */
@@ -659,9 +683,16 @@ void Cel_Goal(const unsigned char *detail)
     Start(Deal(kGoal));
 }
 
+/* True for a short while after a celebration: a milestone the same
+   moment unlocked lights the Stats dot instead of a second show. */
+Boolean Cel_JustPlayed(void)
+{
+    return gAnim >= 0 || (gLastEnd && TickCount() - gLastEnd < 10L * 60);
+}
+
 void Cel_Milestone(const unsigned char *title)
 {
-    if (Cel_Quiet()) return;
+    if (Cel_Quiet() || Cel_JustPlayed()) return;
     BlockMove(title, gLine1, title[0] + 1);
     CStr("Stats for Writers", gLine2);
     Ding();

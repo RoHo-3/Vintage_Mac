@@ -396,16 +396,18 @@ sitting, in minutes or in new words (built in 104-106).
 - **In progress (0.06):** the goal sits **centred** in the footer, apart
   from the count and clock at the left: "312 of 500 new words"; a minutes
   goal **counts down** in minutes and seconds, "0:42 left" (build 150). A **dotted line** just above the footer fills solid as it goes
-  (minutes fill smoothly, words by the word). Shown with the footer, at a
-  pause. New words are what this sitting added, across documents opened
+  (minutes fill smoothly, words by the word). **While a goal is set the
+  footer stays up** (build 152), even while typing, so the countdown is in
+  view; word numbers in it refresh at half-second pauses (a long page is
+  never counted on every key), the countdown every second. New words are what this sitting added, across documents opened
   since the goal was set.
 - A goal starts with the first typed character after it is set, like the
   session clock (build 122): setting it and settling in costs nothing.
 - **Met (0.06), the moment it's met** (build 150; first built "at the next
   pause", which felt late): the footer comes up and stays through the roll
   even while typing, a small bell rings, the centred goal **rolls up** (a pixel at a time) to
-  "Congratulations, you met your goal", then reads "Goal met: 500 new
-  words" until writing resumes, and the goal clears. A **celebration**
+  "Congratulations, you met your goal" (4 s), then "Goal met: 500 new
+  words" (4 s); then the goal clears and the footer is quiet again. A **celebration**
   plays in a 96-pixel square (below).
 - The session clock itself is turned on or off in Settings. (Earlier idea,
   not built: the clock counting down instead of up.)

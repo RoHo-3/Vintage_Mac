@@ -19,6 +19,7 @@ void        Cel_Play(short i);                         /* the gallery */
 short       Cel_Count(void);
 const char *Cel_Name(short i);
 Boolean     Cel_Active(void);
+Boolean     Cel_JustPlayed(void);                      /* one played moments ago */
 void        Cel_Idle(void);                            /* steps the frames */
 void        Cel_Redraw(void);                          /* after an update */
 void        Cel_Stop(void);

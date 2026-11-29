@@ -213,15 +213,28 @@ static void Credit(void)
     gCountValid = true;
 }
 
+/* Typing right now (a key in the last half second): counting the whole
+   document's words waits for a pause, so a long page on a Plus never lags
+   behind the keys while the footer shows. */
+static Boolean Typing(void)
+{
+    return TickCount() - gLastKey < 30;
+}
+
 static long GoalDone(void)
 {
+    static long last;                    /* while typing: the last count */
     long d;
     if (!gGoalStart) return 0;           /* nothing typed since it was set */
     if (gGoalKind == 'm')
         return (long)((TickCount() - gGoalStart) / 3600);
-    if (gWords < 0) gWords = CountWords();
+    if (gWords < 0) {
+        if (Typing()) return last;
+        gWords = CountWords();
+    }
     d = gGoalPrior + gWords - gGoalBase;
-    return d < 0 ? 0 : d;
+    last = d < 0 ? 0 : d;
+    return last;
 }
 
 /* The goal is met (at a pause): the bell and the square (celebrate.c,
@@ -260,6 +273,7 @@ static void Celebrate(void)
 
 #define kRollTicks 24                    /* the roll: 12 px, a pixel per 2 ticks */
 #define kCongratsTicks 240               /* then "Congratulations..." 4 s */
+#define kMetTicks 240                    /* then "Goal met: ..." 4 s, and it clears */
 
 static void DrawStatus(void)
 {
@@ -268,12 +282,14 @@ static void DrawStatus(void)
     long secs = Elapsed();               /* starts with the first keystroke */
     short top = gWin->portRect.bottom - kFooterH;
 
-    if (gWords < 0)
+    long words;
+    if (gWords < 0 && !(Typing() && gCountValid))
         gWords = CountWords();
+    words = gWords >= 0 ? gWords : gLastCount;   /* typing: the last count */
     s[0] = 0;
     if (gShowWords) {
-        AppendNum(s, gWords, true);
-        AppendStr(s, gWords == 1 ? " word" : " words");
+        AppendNum(s, words, true);
+        AppendStr(s, words == 1 ? " word" : " words");
         if (gShowClock) AppendStr(s, " / ");
     }
     if (gShowClock) {
@@ -288,7 +304,7 @@ static void DrawStatus(void)
         AppendNum(s, secs % 60, false);
     }
 
-    Credit();                            /* Stats for Writers */
+    if (gWords >= 0) Credit();           /* Stats for Writers (a fresh count) */
 
     SetRect(&r, 0, top - 3, kColumnRight - 10, gWin->portRect.bottom);
     EraseRect(&r);                       /* (and the goal's line above) */
@@ -326,7 +342,9 @@ static void DrawStatus(void)
                 MoveTo(mid - StringWidth(h) / 2, y);
                 DrawString(h);
             } else {                     /* rolling: old line up and out */
+                RgnHandle was = NewRgn();
                 off = (short)(t / 2);
+                if (was) GetClip(was);   /* (a celebration may be fenced off) */
                 SetRect(&clip, 0, top, gWin->portRect.right, gWin->portRect.bottom);
                 ClipRect(&clip);
                 gRollStart = 0;          /* (the count, as it was) */
@@ -336,7 +354,8 @@ static void DrawStatus(void)
                 DrawString(g);
                 MoveTo(mid - StringWidth(h) / 2, y + 12 - off);
                 DrawString(h);
-                ClipRect(&gWin->portRect);
+                if (was) { SetClip(was); DisposeRgn(was); }
+                else ClipRect(&gWin->portRect);
             }
         }
     }
@@ -448,25 +467,25 @@ void Chrome_CharTyped(void)
     }
 }
 
-void Chrome_KeyPressed(void)
+static void HideFooter(void)
 {
     Rect r;
-    gLastKey = TickCount();
-    if (!gWin || gHold) return;
-    gStripUntil = 0;
-    SetStrip(false);
     if (!gShown) return;
-    if (gRollStart && TickCount() - gRollStart < kRollTicks + kCongratsTicks)
-        return;                          /* the goal's moment: the footer stays */
     gShown = false;
     SetPort(gWin);
     SetRect(&r, 0, gWin->portRect.bottom - kFooterH - 3,
             gWin->portRect.right, gWin->portRect.bottom);
     EraseRect(&r);
-    if (gRollStart) {                    /* writing resumed: the goal is done */
-        gRollStart = 0;
-        gGoalKind = 0;
-    }
+}
+
+void Chrome_KeyPressed(void)
+{
+    gLastKey = TickCount();
+    if (!gWin || gHold) return;
+    gStripUntil = 0;
+    SetStrip(false);
+    if (gGoalKind) return;               /* a goal set: the footer stays up */
+    HideFooter();
 }
 
 /* Hover to open the drawer (an experiment; one commit to revert): the
@@ -522,6 +541,12 @@ void Chrome_Idle(void)
         ShowFooter();                    /* the writer paused */
     Stats_Tick(gLastKey);
     if (TickCount() - gLastKey >= kPauseTicks) Stats_Pause();
+    if (gRollStart && TickCount() - gRollStart >= kRollTicks + kCongratsTicks + kMetTicks) {
+        gRollStart = 0;                  /* the goal's moment is over */
+        gGoalKind = 0;
+        if (Typing()) HideFooter();      /* back to the quiet page */
+        else if (gShown) { SetPort(gWin); DrawStatus(); }
+    }
     if (gGoalKind && !gRollStart && gGoalStart) {   /* met: now, not at a pause */
         Boolean met = gGoalKind == 'm'
             ? TickCount() - gGoalStart >= (unsigned long)gGoalTarget * 3600UL
@@ -592,6 +617,7 @@ void Chrome_SetGoal(char kind, long target)
     if (gWords < 0) gWords = CountWords();
     Credit();
     gGoalBase = gWords;
+    if (gGoalKind && gWin && !gHold) ShowFooter();   /* up while a goal runs */
     if (gShown && !gHold && gWin) { SetPort(gWin); DrawStatus(); }
 }
 
