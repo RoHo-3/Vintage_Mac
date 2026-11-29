@@ -355,6 +355,12 @@ Launch got slower around builds 81-90. Before changing anything, measure:
 
 ## Readying for release
 
+- **The product's long-term name.** "Mac MD Write" is a placeholder:
+  "Mac" is Apple's trademark and may be a problem even for an app for
+  40-year-old computers (flagged in the first milestone). Choose the name
+  before release, then change it everywhere it appears: the app and
+  window, About and Help, the Product Guide, the README, the creator code
+  'MMDW' and its signature resource, the release disk images.
 - Release disk images: an app disk in Disk Copy 4.2 format (writable to a
   real 800K floppy) and a BlueSCSI image. App only: no Apple System
   software is redistributed.

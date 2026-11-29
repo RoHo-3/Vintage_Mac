@@ -36,7 +36,7 @@ static Rect      gCard;
 
 /* The placeholder text (Robert's draft, to be edited before release). */
 static const char kAbout[] =
-    "Playing to the strengths of vintage Macintosh computers MacMDWrite is "
+    "Playing to the strengths of vintage Macintosh computers Mac MD Write is "
     "built for creative people who want a distraction free writing "
     "experience but also live in the modern world. To report issues or give "
     "ideas please scan the QR code to your right.";
