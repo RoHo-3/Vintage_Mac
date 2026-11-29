@@ -95,6 +95,31 @@ static void MakeFields(void)
     SetRect(&r, 0, 0, 100, 14);
     gFindTE = TENew(&r, &r);
     gReplTE = TENew(&r, &r);
+    if (gFindTE) (**gFindTE).crOnly = -1;   /* one line each */
+    if (gReplTE) (**gReplTE).crOnly = -1;
+}
+
+/* One line, and a highlight that stops at the last letter. TextEdit
+   highlights a selection that reaches the end of the text out to the
+   right edge of the destination rectangle, so that edge is kept just
+   past the text (crOnly keeps it one line however narrow). While an edit
+   is made the edge goes out to the field's, so nothing is left behind. */
+static void WidenField(TEHandle te)
+{
+    (**te).destRect.right = (**te).viewRect.right;
+}
+
+static void FitField(TEHandle te)
+{
+    short w;
+    SetPort(gWin);
+    UIFont(10, 0);                       /* the fields' font (TENew took it) */
+    HLock((**te).hText);
+    w = TextWidth(*(**te).hText, 0, (**te).teLength);
+    HUnlock((**te).hText);
+    (**te).destRect.right = (**te).destRect.left + w + 1;
+    if ((**te).destRect.right > (**te).viewRect.right)
+        (**te).destRect.right = (**te).viewRect.right + 2000;   /* past the field */
 }
 
 static void PlaceField(TEHandle te, const Rect *frame)
@@ -102,10 +127,11 @@ static void PlaceField(TEHandle te, const Rect *frame)
     Rect r = *frame;
     InsetRect(&r, 4, 2);
     if (EqualRect(&r, &(**te).viewRect)) return;
+    (**te).crOnly = -1;                  /* one line: never wraps */
     (**te).destRect = r;
-    (**te).destRect.right += 1000;       /* one line: never wraps */
     (**te).viewRect = r;
     TECalText(te);
+    FitField(te);
 }
 
 static void DrawField(Rect *r, TEHandle te)
@@ -130,7 +156,9 @@ static void SetFieldText(TEHandle te, const unsigned char *p)
 {
     MakeFields();
     if (te == NULL) te = gFindTE;        /* the fields were made just now */
+    WidenField(te);
     TESetText(p + 1, p[0], te);
+    FitField(te);
     TESetSelect(p[0], p[0], te);
 }
 
@@ -529,7 +557,9 @@ Boolean Bar_Key(EventRecord *ev)
         long sel = (**te).selEnd - (**te).selStart;
         if (ch >= 0x20 && ch != 0x7F && (**te).teLength - sel >= 60) { SysBeep(1); return true; }
         SetPort(gWin);
+        WidenField(te);
         TEKey((char)ch, te);
+        FitField(te);
         if (te == gFindTE && (ch >= 0x20 || ch == 0x08)) {
             if (gTK) SetTK(false);       /* typing: an ordinary search again */
             gSearchDirty = true;         /* the search follows at a pause */
@@ -553,7 +583,7 @@ Boolean Bar_FieldCommand(char c)
         if (ZeroScrap() == noErr)
             PutScrap(b - a, 'TEXT', *(**te).hText + a);
         HUnlock((**te).hText);
-        if (c == 'x') TEDelete(te);
+        if (c == 'x') { WidenField(te); TEDelete(te); FitField(te); }
     } else if (c == 'a')
         TESetSelect(0, 32767, te);
     else
@@ -579,8 +609,10 @@ Boolean Bar_Paste(void)
         }
         if (n > 0 && (**te).teLength - sel + n <= 60) {
             HLock(h);
+            WidenField(te);
             TEDelete(te);
             TEInsert(*h, n, te);
+            FitField(te);
             HUnlock(h);
         } else
             SysBeep(1);

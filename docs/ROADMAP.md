@@ -157,6 +157,11 @@ validates and adjusts.
   by default, as it changes the Markdown source).
 - **Decide the first-line naming rule** (see Polish below).
 - **Find existing .md files** (migration), if it makes v1.
+- **Native-look pass on the top-bar screens** (Robert, 0.06 review):
+  Find & Replace, History and Help share the bar at the top; make its
+  fields, buttons, labels and strip read like the Mac's own (System 6/7
+  dialog fields and push buttons, Chicago where the Mac uses it), so
+  0.08 validates the finished look on the SE/30.
 - **Help that answers "How do I…"** (Robert, 0.06 review): map everyday
   phrasings to topics and commands, so "how do I make something bold",
   "back up my files" or "create a new template" find the right Help line
