@@ -447,9 +447,21 @@ static void DrawLine(long line, short y)
     char c;
     Boolean off = gOffOK && h <= gOffH;  /* a line too tall draws directly */
 
+    RgnHandle saved = NULL;
     if (off) {                           /* compose offscreen at y = 0 */
         SetPort(&gOffPort);
         y = 0;
+    } else if (screenY + h > Bottom()) { /* drawn directly: never past the */
+        Rect lim;                        /* footer's top (its progress line) */
+        saved = NewRgn();
+        GetClip(saved);
+        SetRect(&lim, 0, 0, gWin->portRect.right, Bottom());
+        {   RgnHandle both = NewRgn();   /* (and inside any fence already set) */
+            RectRgn(both, &lim);
+            SectRgn(saved, both, both);
+            SetClip(both);
+            DisposeRgn(both);
+        }
     }
     SetRect(&r, 0, y, gWin->portRect.right - 2, y + h);
     EraseRect(&r);
@@ -529,11 +541,18 @@ static void DrawLine(long line, short y)
     }
 done:
     if (off) {
+        short vis = h;                   /* a line half under the footer: only
+                                            the part above it, so the footer
+                                            is never painted over */
         SetPort(gWin);
-        SetRect(&r, 0, 0, gWin->portRect.right - 2, h);
-        SetRect(&dst, 0, screenY, gWin->portRect.right - 2, screenY + h);
-        CopyBits(&gOffPort.portBits, &gWin->portBits, &r, &dst, srcCopy, NULL);
+        if (screenY + vis > Bottom()) vis = Bottom() - screenY;
+        if (vis > 0) {
+            SetRect(&r, 0, 0, gWin->portRect.right - 2, vis);
+            SetRect(&dst, 0, screenY, gWin->portRect.right - 2, screenY + vis);
+            CopyBits(&gOffPort.portBits, &gWin->portBits, &r, &dst, srcCopy, NULL);
+        }
     }
+    if (saved) { SetClip(saved); DisposeRgn(saved); }
 }
 
 /* Draw lines [from, to) that are on screen. */
@@ -582,7 +601,7 @@ static void DrawLines(long from, long to)
         y += LineH(from);
     }
     if (from >= LY_Count() && y < bottom) {  /* clear below the last line */
-        SetRect(&r, 0, y, gWin->portRect.right - 2, gWin->portRect.bottom - kFooterH);
+        SetRect(&r, 0, y, gWin->portRect.right - 2, Bottom());
         EraseRect(&r);
     }
     DrawHairline(false);
@@ -617,7 +636,7 @@ void Ed_DrawAll(void)
     SetPort(gWin);
     top = kStripH + (gTopPad - kTopPadBase);   /* below the find bar, if open */
     if (!gOffOK) {                       /* no offscreen strip: blank, then draw */
-        SetRect(&r, 0, top, gWin->portRect.right, gWin->portRect.bottom - kFooterH);
+        SetRect(&r, 0, top, gWin->portRect.right, Bottom());
         EraseRect(&r);
     } else {
         /* each line replaces itself in one CopyBits, full width but the last
@@ -626,9 +645,11 @@ void Ed_DrawAll(void)
         SetRect(&r, 0, top, gWin->portRect.right, LineTop(gTop));
         EraseRect(&r);
         SetRect(&r, gWin->portRect.right - 2, kStripH, gWin->portRect.right,
-                gWin->portRect.bottom - kFooterH);
+                Bottom());
         EraseRect(&r);
-        SetRect(&r, 0, Bottom(), gWin->portRect.right, gWin->portRect.bottom - kFooterH);
+    }
+    if (!Chrome_FooterShown()) {         /* the strip above the footer's place */
+        SetRect(&r, 0, Bottom(), gWin->portRect.right, gWin->portRect.bottom);
         EraseRect(&r);
     }
     SetRect(&gThumb, 0, 0, 0, 0);        /* its column was just cleared */

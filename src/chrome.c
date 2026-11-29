@@ -497,6 +497,8 @@ static Boolean gHoverFired, gHoverWant;
 
 /* Resting on the hamburger, the timer is running: the event loop should
    look again soon rather than sleep a quarter second. */
+Boolean Chrome_FooterShown(void) { return gShown; }
+
 Boolean Chrome_Hovering(void)
 {
     return gHoverSince != 0 && !gHoverFired;

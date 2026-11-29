@@ -521,9 +521,14 @@ Boolean Bar_FieldCommand(char c)
     if (!gMode || gFocus == kFocusPage) return false;
     te = gFocus == kFocusRepl ? gReplTE : gFindTE;
     SetPort(gWin);
-    if (c == 'c' || c == 'x') {
-        if (c == 'c') TECopy(te); else TECut(te);
-        if (ZeroScrap() == noErr) TEToScrap();
+    if (c == 'c' || c == 'x') {          /* the selection to the clipboard */
+        long a = (**te).selStart, b = (**te).selEnd;
+        if (b <= a) return true;
+        HLock((**te).hText);
+        if (ZeroScrap() == noErr)
+            PutScrap(b - a, 'TEXT', *(**te).hText + a);
+        HUnlock((**te).hText);
+        if (c == 'x') TEDelete(te);
     } else if (c == 'a')
         TESetSelect(0, 32767, te);
     else
@@ -539,10 +544,23 @@ Boolean Bar_Paste(void)
     if (!gMode || gFocus == kFocusPage) return false;
     te = gFocus == kFocusRepl ? gReplTE : gFindTE;
     SetPort(gWin);
-    if (TEFromScrap() == noErr && TEGetScrapLength() + (**te).teLength <= 60)
-        TEPaste(te);
-    else
-        SysBeep(1);
+    {
+        Handle h = NewHandle(0);
+        long off, n = h ? GetScrap(h, 'TEXT', &off) : 0;
+        long k, sel = (**te).selEnd - (**te).selStart;
+        if (n > 0) {                     /* one line: stop at a return */
+            for (k = 0; k < n && (*h)[k] != '\r' && (*h)[k] != '\n'; k++) ;
+            n = k;
+        }
+        if (n > 0 && (**te).teLength - sel + n <= 60) {
+            HLock(h);
+            TEDelete(te);
+            TEInsert(*h, n, te);
+            HUnlock(h);
+        } else
+            SysBeep(1);
+        if (h) DisposeHandle(h);
+    }
     if (te == gFindTE) { gSearchDirty = true; gTyped = TickCount(); }
     return true;
 }
