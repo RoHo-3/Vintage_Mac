@@ -1677,6 +1677,20 @@ static Boolean TableReturn(void)
 
 /* Insert Table: two columns, a header, its delimiter and one empty row,
    on lines of their own; the first header selected to type over. */
+/* Replace [a, b) with n bytes of s as one undoable edit, the cursor kept
+   where it was (moved along if the change is before it): links rewritten
+   after a rename (relink.c). */
+void Ed_ReplaceRange(long a, long b, const char *s, long n)
+{
+    long c = gCaret, an = gAnchor, d = n - (b - a);
+    if (a < 0 || b < a || b > TB_Len()) return;
+    gTyping = false;
+    Edit(a, b - a, s, n, false);
+    if (c >= b) c += d; else if (c > a) c = a + n;
+    if (an >= b) an += d; else if (an > a) an = a + n;
+    SetSel(an, c);
+}
+
 void Ed_InsertTable(void)
 {
     static const char kT[] = "| Column | Column |\r| --- | --- |\r|   |   |";

@@ -13,6 +13,7 @@
  *                   + label length (1) + label
  *   'P' settings    flags (1): kPrefShowMarks, kPrefNameFollows
  *   'F' renamed     (none): the name no longer follows the first line
+ *   'L' relinked    (none): links in the file were rewritten after a rename
  * Text is the in-memory form (MacRoman + escapes, '\r' paragraphs).
  */
 #ifndef JOURNAL_H
@@ -47,6 +48,8 @@ enum { kPrefShowMarks = 1,
 void          JR_HistoryName(const unsigned char *md, unsigned char *out);
 Boolean       JR_Rename(const unsigned char *newMd);
 void          JR_MarkRenamed(const unsigned char *md, short vRef);
+void          JR_MarkRelinked(const unsigned char *md, short vRef);   /* 'L' */
+Boolean       JR_Relinked(void);  /* JR_Recover saw an 'L' after the last checkpoint */
 void          JR_SetPrefs(unsigned char prefs);
 unsigned char JR_Prefs(void);
 

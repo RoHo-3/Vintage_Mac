@@ -5,6 +5,7 @@
 #include "journal.h"
 #include "chrome.h"
 #include "editor.h"
+#include "relink.h"
 
 #include <Quickdraw.h>
 #include <Fonts.h>
@@ -1102,8 +1103,10 @@ static void EndRename(Boolean commit)
             for (i = 1; same && i <= to[0]; i++) same = to[i] == from[i];
             if (!same) {
                 Boolean ok;
-                if (t.isFolder)
+                if (t.isFolder) {
                     ok = Files_Rename(t.vol, t.dir, from, to);
+                    if (ok) Relink_Renamed(t.vol, t.dir, from, to, true);   /* links through it */
+                }
                 else
                     ok = Doc_RenameFile(t.wd, from, to);
                 if (ok) {

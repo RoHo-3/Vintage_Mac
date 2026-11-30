@@ -60,6 +60,11 @@ if $CC $SAN -w -o "$OUT/links" links/t.c 2>"$OUT/links.build"; then
     if "$OUT/links" 2>&1 | tee "$OUT/links.log" | grep -q "all pass"; then ok links; else bad links; tail -5 "$OUT/links.log"; fi
 else bad "links (build)"; fi
 
+echo "relink"
+if $CC $SAN -w $INC -DRELINK_HOST_TEST -o "$OUT/relink" relink/t.c $S/relink.c $S/encoding.c $S/textbuf.c 2>"$OUT/relink.build"; then
+    if "$OUT/relink" >"$OUT/relink.log" 2>&1; then ok "relink (links follow renames)"; else bad relink; tail -8 "$OUT/relink.log" | sed 's/^/        /'; fi
+else bad "relink (build)"; head -8 "$OUT/relink.build"; fi
+
 echo "journal"
 if $CC $SAN -w $INC -o "$OUT/journal" journal/t.c $S/journal.c $S/textbuf.c 2>"$OUT/journal.build"; then
     if (cd "$OUT" && timeout 300 ./journal >journal.log 2>&1); then ok "journal (History versions)"; tail -1 "$OUT/journal.log" | sed 's/^/        /'; grep versions "$OUT/journal.log" | sed 's/^/        /'

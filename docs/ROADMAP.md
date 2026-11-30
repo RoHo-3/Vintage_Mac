@@ -140,6 +140,9 @@ validates and adjusts.
   the script's `#` line).
 - **Links, the rest:** a Links blade (what links here), a back stack for
   jumps, links that survive a rename (resolve by name inside the app).
+  **Links that survive a rename: built (215)**, by rewriting the links in
+  the writing (standard Markdown keeps working in other apps); host test
+  relink/t. The Links blade is still to come.
 - **Web links: a QR card** (Robert, Nov 29, over FrogFind): Cmd-click a
   web link for its address and a QR code made on the Mac; About and Help
   use the same encoder. **Built.** FrogFind moves to v.next as an option

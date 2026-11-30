@@ -432,8 +432,15 @@ key or click returns to the line. Robert chose this over FrogFind (Nov
 network and keeps the page in view. About and Help encode the Issues
 address the same way, so every code in the app comes from one encoder.
 Back (Cmd-[) returns along followed links. The Book title page links to its
-Outline, Chapter 1 and the three Notes. Known gap: renaming a linked
-document breaks links to it. The rest of this section waits. Every
+Outline, Chapter 1 and the three Notes. **Links follow renames (0.07,
+built 215):** renaming a document or folder in the Library rewrites the
+links to it in every document of that writing (the open one through the
+editor, one Undo; the others on disk, nothing else in them touched, and
+their History notes "Links updated after a rename"). A name that follows
+its first line changes at every pause while a title is typed, so those
+renames are gathered and the links rewritten once, when the writer
+leaves the document (another document, a link, History, Quit). Links
+from outside the writing aren't searched. The rest of this section waits. Every
 template carries one "How To Write Great <Kind>" link to a free
 resource (Purdue OWL, Wikipedia, Fountain).
 

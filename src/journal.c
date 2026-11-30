@@ -20,6 +20,7 @@ static Boolean gNeedSnapshot = true;
 static short   gSinceSnapshot;
 static unsigned char gPrefs;              /* per-document settings */
 static Boolean gPrefsDirty;
+static Boolean gRelinked;                 /* an 'L' since the last checkpoint */
 static short   gCacheN = -1;             /* History's index (see JR_Versions) */
 
 /* ---- helpers ------------------------------------------------------------ */
@@ -146,6 +147,7 @@ void JR_Attach(const unsigned char *md, short vRef)
     gPrefs = 0;                           /* until the journal says otherwise */
     gPrefsDirty = false;
     gCacheN = -1;                         /* History's index is per document */
+    gRelinked = false;
 }
 
 void JR_Detach(void) { gAttached = false; JR_Reset(); gPrefs = 0; gPrefsDirty = false; }
@@ -177,6 +179,25 @@ void JR_MarkRenamed(const unsigned char *md, short vRef)
         FSWrite(ref, &count, rec);
     FSClose(ref);
 }
+
+/* Links in this (closed) document were rewritten after a rename: noted
+   in its journal, so opening it says so instead of "Edited outside". */
+void JR_MarkRelinked(const unsigned char *md, short vRef)
+{
+    unsigned char hist[40], rec[8];
+    long n = 0, count;
+    short ref;
+    JR_HistoryName(md, hist);
+    if (FSOpen(hist, vRef, &ref) != noErr)
+        return;                          /* no journal: nothing to say */
+    Record(rec, &n, 'L', NULL, 0, NULL, 0, false);
+    count = n;
+    if (SetFPos(ref, fsFromLEOF, 0) == noErr)
+        FSWrite(ref, &count, rec);
+    FSClose(ref);
+}
+
+Boolean JR_Relinked(void) { return gRelinked; }
 
 void JR_SetPrefs(unsigned char p)
 {
@@ -349,7 +370,11 @@ short JR_Recover(void)
             case 'F':                    /* renamed by hand */
                 gPrefs &= ~kPrefNameFollows;
                 break;
+            case 'L':                    /* links rewritten after a rename */
+                gRelinked = true;
+                break;
             case 'C':
+                gRelinked = false;       /* (only one since the last counts) */
                 if (len >= 12 && nHashes < 64)
                     hashes[nHashes++] = Get32(payload + 8);
                 else if (len >= 12) {

@@ -7,6 +7,7 @@
 #include "chrome.h"
 #include "journal.h"
 #include "files.h"
+#include "relink.h"
 
 #include <Files.h>
 #include <StandardFile.h>
@@ -294,6 +295,10 @@ static void FollowFirstLine(void)
     }
     if (namesake && !SameName(folder, cand))
         Files_Rename(wv, wdir, folder, cand);
+    {   short lv; long ld;               /* links to it: rewritten when the */
+        if (Files_DirOfWD(gVRef, &lv, &ld))   /* writer leaves the document */
+            Relink_Note(lv, ld, gName);
+    }
     Doc_ForgetRecent(gVRef, gName, want);   /* Recent follows, not doubles */
     CopyPString(want, gName);
     Chrome_SetTitle(gName);
@@ -457,6 +462,7 @@ Boolean Doc_Save(void)
    if autosave only reached the journal. */
 static Boolean SaveIfNeeded(void)
 {
+    Relink_Flush();                      /* links to this document's new name */
     if (Ed_ChangeWeight() == 0 && !gMdBehind)
         return true;
     return Doc_Save();
@@ -600,6 +606,9 @@ Boolean Doc_RenameFile(short wd, const unsigned char *from, const unsigned char 
         Rename(h1, wd, h2);              /* fnfErr: no journal, fine */
     JR_MarkRenamed(to, wd);
     Doc_ForgetRecent(wd, from, to);
+    {   short lv; long ld;               /* the links to it follow */
+        if (Files_DirOfWD(wd, &lv, &ld)) Relink_Renamed(lv, ld, from, to, false);
+    }
     return true;
 }
 
@@ -850,7 +859,8 @@ static Boolean OpenFile(const unsigned char *name, short vRef)
                 JR_Checkpoint(Ed_Caret(), "Recovered after a crash");
                 WriteFile();
             } else if (recovered == kRecoverEditedElsewhere)
-                JR_Checkpoint(Ed_Caret(), "Edited outside the app");
+                JR_Checkpoint(Ed_Caret(), JR_Relinked() ? "Links updated after a rename"
+                                                        : "Edited outside the app");
             ok = true;
         } else
             SysBeep(1);                  /* too big for the text buffer */
@@ -893,6 +903,7 @@ void Doc_Idle(void)
 
 void Doc_Suspend(void)
 {
+    Relink_Flush();
     if (gHasFile && (Ed_ChangeWeight() > 0 || gMdBehind)) {
         JR_Checkpoint(Ed_Caret(), NULL);
         WriteFile();

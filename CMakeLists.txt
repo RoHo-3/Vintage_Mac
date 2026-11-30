@@ -28,6 +28,7 @@ set(SOURCES
     src/about.c
     src/qr.c
     src/screen.c
+    src/relink.c
     src/celebrate.c
     src/stats.c
     src/textbuf.c

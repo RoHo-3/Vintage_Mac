@@ -15,6 +15,7 @@
 #include "chrome.h"
 #include "editor.h"
 #include "about.h"
+#include "relink.h"
 #include <Files.h>
 #endif
 
@@ -148,6 +149,7 @@ Boolean Link_Follow(const char *url)
         About_OpenLink(url);             /* with the address and a QR code */
         return true;
     }
+    Relink_Flush();                      /* this document's own new name */
     if (!Doc_Location(&vol, &dir)) { Say("Save first to follow links", NULL); return false; }
     last[0] = 0;
     while (Link_NextPart(url, &at, seg)) {
