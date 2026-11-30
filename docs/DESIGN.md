@@ -3,6 +3,16 @@
 Living record of design decisions. Pixel values assume the 512×342, 72 ppi,
 1-bit screen of the compact Macs (1 pt = 1 px).
 
+## Help is part of every feature (Robert, Nov 29)
+
+A feature isn't done until Help says how to use it: every command's line
+in the command table (commands.c, `help`) says what it does and how to do
+it, including the Markdown a writer can type instead and the keys that go
+with it, and anything with more than one step gets a line in Help's
+"Writing features" (about.c). The same goes for the Product Guide. Every
+milestone's review checks Help against the full set of commands, keys and
+clicks.
+
 ## The four spaces (Robert, 0.06)
 
 Mac MD Write has four kinds of space, and each keeps its own look:

@@ -256,6 +256,25 @@ static const char *const kGuide[] = {
     "- **Templates**, at the bottom: Article, Book, Essay, Journal, Script and "
     "Short Story, each with a link to a guide on writing one well.\r",
     "- **New**: a new writing here, or a new document inside the one you're in.\r",
+    "## Writing features\r",
+    "- **Footnotes**: Cmd-K, Insert Footnote puts a numbered mark like [^1] "
+    "where the cursor is and its note at the end of the document, ready to "
+    "type. Jump to Footnote goes from a mark to its note and back.\r",
+    "- **TK**: type TK (or Cmd-K, Insert TK) for anything to fill in later: "
+    "a name, a date, a fact. Cmd-K, Next TK finds each one in turn; the "
+    "drawer puts a dot by documents that still have some.\r",
+    "- **Links**: [words](Other Document.md) links to another document; "
+    "Cmd-click it to go there and Cmd-[ to come back. A web link shows its "
+    "address and a QR code for your phone.\r",
+    "- **Cuts**: Cmd-K, Move to Cuts takes the selection out and keeps it in "
+    "Cuts.md beside the document, so nothing cut is lost.\r",
+    "- **Focus**: in the drawer, set a goal in minutes or words (Custom... "
+    "for your own). It starts when you start typing; the footer counts, and "
+    "the goal ends with a bell and a celebration.\r",
+    "- **Smart quotes and dashes** (Settings): curly quotes, -- for an em "
+    "dash, ... for an ellipsis as you type. Undo gives back what you typed.\r",
+    "- **History**: every version is kept. In the drawer's History, pick one "
+    "to read it; Cmd-< and Cmd-> step through them, Esc comes back.\r",
     "## Your existing Markdown documents\r",
     "Import... at the top right of the Library copies a Markdown file (.md, "
     ".txt or .markdown) into My Writings as a new writing; the original "
