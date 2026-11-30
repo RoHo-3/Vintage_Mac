@@ -855,6 +855,20 @@ Boolean Doc_Import(void)
         return false;
     }
     gNewWD = wd;
+    {   /* a Fountain screenplay: a Script writing, its title page's
+           "Title: …" the "# …" line the app names it by */
+        short fn = reply.fName[0];
+        if (fn > 9 && reply.fName[fn - 8] == '.' && (reply.fName[fn - 7] | 32) == 'f'
+            && (reply.fName[fn - 6] | 32) == 'o' && (reply.fName[fn] | 32) == 'n') {
+            long e = 0, len = TB_Len();
+            Files_SetKind(v, nd, (ConstStr255Param)"\pScript.md");
+            if (len > 6 && TB_Char(0) == 'T' && TB_Char(1) == 'i' && TB_Char(2) == 't'
+                && TB_Char(3) == 'l' && TB_Char(4) == 'e' && TB_Char(5) == ':') {
+                for (e = 6; e < len && TB_Char(e) == ' '; e++) ;
+                Ed_ReplaceRange(0, e, "# ", 2);
+            }
+        }
+    }
     JR_Checkpoint(Ed_Caret(), "Imported");   /* its history starts here */
     Doc_Remember();
     return true;

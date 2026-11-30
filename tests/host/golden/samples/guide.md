@@ -4,6 +4,7 @@ Mac MD Write is a quiet Markdown writer for the compact Macs. This guide is an o
 
 ## This build adds
 
+- Export: the drawer's Export (or Command-K, export) saves a copy as plain text, Markdown, RTF or, for a script, Fountain; or a whole writing as one Markdown file. Import takes .fountain scripts too.
 - Images: Command-K, Insert Image links a picture file; the line shows as a box with its description, and the picture in other apps.
 - Help and Command-K answer questions: try "how do I add a table".
 - Links follow renames: rename a document or folder and the links to it in that writing are rewritten.
@@ -123,6 +124,16 @@ Inside a Book: [How To Write Great Outlines](https://en.wikipedia.org/wiki/Outli
 ## Saving
 
 A new page is named when you first pause: the writing and its first document take their name from your first line (Command-S names it yourself). After that it saves itself whenever you pause, and Command-Q saves and quits. Your last document reopens where you left off. Files are plain UTF-8 Markdown, so they round-trip with modern editors; each keeps an invisible history beside it.
+
+To send a copy elsewhere, use the drawer's Export:
+
+| Export as  | For                                 |
+| ---------- | ----------------------------------- |
+| Plain Text | This Mac's other apps, marks gone   |
+| Markdown   | Today's computers, as it is         |
+| RTF        | Word, with headings and bold kept   |
+| Fountain   | Screenplay apps (Scripts only)      |
+| One File   | A whole writing, joined in order    |
 
 ## Quiet chrome
 

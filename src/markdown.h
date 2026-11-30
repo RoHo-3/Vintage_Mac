@@ -43,8 +43,8 @@
 #define kCodeIndent  12     /* code block indent */
 
 unsigned char MD_Block(void);
-Boolean MD_Table(void);
-Boolean MD_Image(void);   /* the last parse: an image alone on its line, cursor away */                  /* the last paragraph parsed is a table row */
+Boolean MD_Table(void);   /* the last paragraph parsed is a table row */
+Boolean MD_Image(void);   /* ... an image alone on its line, cursor away */
 Boolean MD_MaybeUnderline(long pos);     /* line at pos starts with - or = */
 short MD_Indent(unsigned char blk);      /* text indent for a block, pixels */
 

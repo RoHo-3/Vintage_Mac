@@ -1,5 +1,6 @@
 #include "commands.h"
 #include "editor.h"
+#include "export.h"
 #include "document.h"
 #include "library.h"
 #include "drawer.h"
@@ -50,6 +51,11 @@ static const Command kCommands[] = {
     { cQuote,       "Write",    "Quote",                "blockquote block quote citation cite",        "Cmd-Shift-'", "Make this paragraph a quote. Or type > and a space; >> for a quote inside a quote." },
     { cFootnote,    "Write",    "Insert Footnote",      "note reference citation source endnote",     "", "Puts a numbered mark ([^1]) at the cursor and its note at the end of the document, with the cursor in the note ready to type. Jump to Footnote goes back. Or type [^1] yourself and a line starting [^1]: at the end." },
     { cTable,       "Write",    "Insert Table",         "table grid columns rows cells chart tabular", "", "Puts a small table at the cursor: a header row, the --- line under it and one empty row, with the first header selected to type over. Tab goes to the next cell (past the last, a new row); Shift-Tab goes back; Return adds a row, and Return on an empty row ends the table. Or type rows yourself, each starting with |." },
+    { cExportText,  "Document", "Export as Plain Text\311", "export copy save as txt text file teachtext send", "", "A copy as plain text, the Markdown marks taken out, for this Mac's other apps (a .txt in the Mac character set). The Save dialog opens beside the Library; the writing itself doesn't change." },
+    { cExportMd,    "Document", "Export as Markdown\311", "export copy save as md markdown modern file send", "", "A copy of the Markdown as it is (a .md in UTF-8), for today's apps and computers." },
+    { cExportRtf,   "Document", "Export as RTF\311",     "export copy save as rtf rich text word file send styles", "", "A copy as Rich Text: headings, bold, italic and lists kept, for Word here and for today's Macs." },
+    { cExportFountain,"Document","Export as Fountain\311", "export copy save as fountain script file send", "", "A Script as a .fountain file for screenplay apps; its # title line becomes the title page." },
+    { cExportWriting,"Document","Export Writing as One File\311", "export manuscript combine join whole book chapters one file", "", "The whole writing (a book's title page, chapters and notes) as one Markdown file, in the Library's order. Cuts are left out." },
     { cImage,       "Write",    "Insert Image\311",     "picture photo illustration figure graphic png jpeg gif", "", "Pick a picture file and a link to it, ![description](its path), goes on its own line with the description selected to type over. The picture shows in other apps; here the line shows as a box with the description and the file's name (this Mac doesn't load pictures). Put the cursor in it to see the Markdown." },
     { cInsertTK,    "Write",    "Insert TK",            "placeholder to come mark later fill in xxx",  "", "Puts TK at the cursor: a placeholder for a fact, name or number to fill in later, so you can keep writing. Next TK finds each one; the drawer marks documents that still have some. Or just type TK." },
     { cUndo,        "Write",    "Undo",                 "revert back mistake",                         "Cmd-Z", "Take back the last change." },
@@ -141,6 +147,10 @@ Boolean Cmd_Available(short id)
         return Link_CanGoBack();
     case cReplaceAll:
         return Bar_IsOpen() && !Bar_IsViewing();
+    case cExportFountain:
+        return Export_IsScript();
+    case cExportWriting:
+        return Doc_HasFile();
     case cVerOlder: case cVerNewer: case cVerNow: case cVerCopy:
         return Bar_IsViewing();
     case cTplArticle: case cTplBook: case cTplEssay:
@@ -293,6 +303,11 @@ void Cmd_Run(short id)
     case cImage:
         Doc_InsertImage();
         break;
+    case cExportText:     Export_Run(kExPlain); break;
+    case cExportMd:       Export_Run(kExMarkdown); break;
+    case cExportRtf:      Export_Run(kExRTF); break;
+    case cExportFountain: Export_Run(kExFountain); break;
+    case cExportWriting:  Export_Run(kExWriting); break;
     case cJumpFootnote:
         if (!Ed_JumpFootnote())
             Chrome_ShowMessage((const unsigned char *)"\pPut the caret on a footnote mark or note", 3);

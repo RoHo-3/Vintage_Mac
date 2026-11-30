@@ -10,6 +10,7 @@
 #include "app.h"
 #include "commands.h"
 #include "tk.h"
+#include "export.h"
 #include "findbar.h"
 #include "about.h"
 #include "celebrate.h"
@@ -37,10 +38,10 @@
 static short gY;                         /* top of the panel being drawn: 0, or kInset */
 #define PanelBottom() (gWin->portRect.bottom - gY)
 
-enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus, kStats, kGallery };
+enum { kRoot, kProject, kFolder, kSections, kSettings, kHistory, kFocus, kStats, kGallery, kExport };
 enum { aNone, aPush, aOpenDoc, aJump, aLibrary, aQuit,
        aFont, aSize, aMarks, aWords, aClock, aNewDoc, aMoveLib, aBackup, aNewFolder,
-       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout, aCelQuiet, aCelPlay, aSmart,
+       aVersion, aGoal, aGoalOther, aGoalOff, aHead, aFind, aFindVersions, aHelp, aAbout, aCelQuiet, aCelPlay, aSmart, aExport,
        aInfo };                          /* shown, not greyed, does nothing */
 
 typedef struct {
@@ -470,6 +471,7 @@ static void BuildRows(void)
         r = AddRow("Find\311", aFind, 0); CStr("Cmd-F", r->value);
         r = AddRow("History", Doc_HasFile() ? aPush : aNone, -kHistory);
         r->arrow = 1;                        /* greyed until it has a file */
+        r = AddRow("Export", aPush, -kExport); r->arrow = 1;
         r = AddRow("Stats for Writers", aPush, -kStats); r->arrow = 1;
         r->dot = Stats_HasUnseen();          /* a milestone not yet seen */
         r = AddRow("Settings", aPush, -kSettings); r->arrow = 1;
@@ -517,6 +519,19 @@ static void BuildRows(void)
     case kHistory:
         CStr("History", gBladeTitle);
         BuildHistory();
+        break;
+    case kExport:                        /* the comp: docs/sketches, Export */
+        CStr("Export", gBladeTitle);
+        AddRow("A copy of this document as", aNone, 0);
+        AddRow("Plain Text\311", aExport, kExPlain);
+        AddRow("Markdown\311", aExport, kExMarkdown);
+        AddRow("Rich Text (RTF)\311", aExport, kExRTF);
+        if (Export_IsScript()) AddRow("Fountain\311", aExport, kExFountain);
+        if (ProjectOfDoc(&vol, &dir, &proj)) {
+            r = AddRow("", aNone, 0); r->sep = 1;
+            AddRow("The whole writing as", aNone, 0);
+            AddRow("One Markdown File\311", aExport, kExWriting);
+        }
         break;
     case kStats:
         CStr("Stats for Writers", gBladeTitle);
@@ -886,6 +901,7 @@ static void Activate(short i)
     case aPush:
         if (r->arg == -kSections) Push(kSections, 0);
         else if (r->arg == -kSettings) Push(kSettings, 0);
+        else if (r->arg == -kExport) Push(kExport, 0);
         else if (r->arg == -kFocus) Push(kFocus, 0);
         else if (r->arg == -kStats) {
             gStatsShow = Stats_Totals()->stUnseen;   /* shown while it's open */
@@ -998,6 +1014,10 @@ static void Activate(short i)
     case aHelp:
         ToWindow(i);
         Bar_Help();
+        break;
+    case aExport:                        /* the Save dialog, over the page */
+        Drawer_Close();
+        Export_Run((char)r->arg);
         break;
     case aSmart:                         /* curly quotes, em dashes: as typed */
         {   static Prefs p;

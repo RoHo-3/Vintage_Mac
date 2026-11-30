@@ -612,7 +612,7 @@ redraw mid-write and a bar would only flash. The dithered dot is an honest
 | `Focus ›` | Focus | 10 · 15 · 25 · 45 · 60 min, 250 · 500 · 1,000 new words, Custom…, Stop This Goal |
 | `Find…` | (no blade) | Opens the find bar (see Find & Replace), Cmd-F |
 | `History ›` | History | One timeline of versions (see below) |
-| `Export ›` | Export | Markdown… · Print… · Template… |
+| `Export ›` | Export | **Built (219):** A copy of this document as: Plain Text… · Markdown… · Rich Text (RTF)… · Fountain… (Scripts) · The whole writing as: One Markdown File… (Cuts left out). Each opens the Mac's Save dialog beside the Library, the name filled in. Print and Template wait. |
 | `Settings ›` | Settings | App preferences: Session clock on/off, Word count on/off |
 
 **History** is a single timeline per document. Every autosave checkpoint is

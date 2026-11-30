@@ -30,6 +30,7 @@ set(SOURCES
     src/screen.c
     src/relink.c
     src/ask.c
+    src/export.c
     src/celebrate.c
     src/stats.c
     src/textbuf.c

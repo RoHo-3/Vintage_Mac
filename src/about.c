@@ -282,6 +282,11 @@ static const char *const kGuide[] = {
     "selected to type. This Mac doesn't load pictures, so the line shows as "
     "a box with the description and the file's name; the cursor in it shows "
     "the Markdown. Other apps show the picture.\r",
+    "- **Export**: drawer > Export (or Cmd-K, export) saves a copy as plain "
+    "text (marks taken out, for this Mac's apps), Markdown (for today's "
+    "computers), RTF (styles kept, for Word) or, for a Script, Fountain. The "
+    "whole writing can go out as one Markdown file. The writing doesn't "
+    "change; the Save dialog opens beside the Library.\r",
     "- **Cuts**: Cmd-K, Move to Cuts takes the selection out and keeps it in "
     "Cuts.md beside the document, so nothing cut is lost.\r",
     "- **Focus**: in the drawer, set a goal in minutes or words (Custom... "

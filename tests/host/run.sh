@@ -71,6 +71,11 @@ if $CC $SAN -w -DASK_HOST_TEST -I$S -I"$OUT" -o "$OUT/ask" ask/t.c $S/ask.c 2>"$
     if "$OUT/ask" >"$OUT/ask.log" 2>&1; then ok "ask (how do I...)"; else bad ask; tail -8 "$OUT/ask.log" | sed 's/^/        /'; fi
 else bad "ask (build)"; head -8 "$OUT/ask.build"; fi
 
+echo "export"
+if $CC $SAN -w -DEXPORT_HOST_TEST $INC -o "$OUT/export" export/t.c $S/export.c $S/textbuf.c $S/markdown.c $S/encoding.c $H/stubs/qdstub.c 2>"$OUT/export.build"; then
+    if "$OUT/export" >"$OUT/export.log" 2>&1; then ok "export (text, RTF, Fountain)"; else bad export; tail -8 "$OUT/export.log" | sed 's/^/        /'; fi
+else bad "export (build)"; head -8 "$OUT/export.build"; fi
+
 echo "journal"
 if $CC $SAN -w $INC -o "$OUT/journal" journal/t.c $S/journal.c $S/textbuf.c 2>"$OUT/journal.build"; then
     if (cd "$OUT" && timeout 300 ./journal >journal.log 2>&1); then ok "journal (History versions)"; tail -1 "$OUT/journal.log" | sed 's/^/        /'; grep versions "$OUT/journal.log" | sed 's/^/        /'

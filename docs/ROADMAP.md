@@ -240,7 +240,14 @@ validates and adjusts.
   and the Product Guide say how to bring existing ones in (Library ›
   Import…), **done (201)**.
 - **Export: plain text (marks removed), Markdown as is, and RTF**
-  (Robert, Nov 29), with Fountain for scripts.
+  (Robert, Nov 29), with Fountain for scripts. **Built (219)** from the
+  comp "Export - choosing the format (0.07)": drawer > Export (a blade,
+  one row a format; Fountain for Scripts; the whole writing as one .md)
+  and five Cmd-K commands, then the Mac's Save dialog beside the Library.
+  Plain text is MacRoman with Return line ends (for this Mac's apps; open
+  question for Robert); Markdown UTF-8/LF; RTF \mac with styles. Import
+  takes .fountain (a Script writing; "Title:" becomes the # line). Host
+  test export/t.
 - **The first-line naming rule** stays as built; closed.
 - **No Cmd-H; Find and Replace are one window** (Robert, Nov 30; was
   "Replace is Cmd-H", Nov 29). Modern macOS hides the emulator on Cmd-H,

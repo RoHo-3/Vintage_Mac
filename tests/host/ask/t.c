@@ -45,5 +45,8 @@ int main(void){
   T("open a document", "Library\xC9");
   T("set a timer", "Focus for Minutes\xC9");
   T("undo a mistake", "Undo");
+  T("export as rtf", "Export as RTF\xC9");
+  T("how do i save a copy as plain text", "Export as Plain Text\xC9");
+  T("combine my chapters into one file", "Export Writing as One File\xC9");
   if (fails) { printf("%d failed\n", fails); return 1; }
   puts("ask all pass"); return 0; }
