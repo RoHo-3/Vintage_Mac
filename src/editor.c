@@ -1619,6 +1619,12 @@ static Boolean Smarten(char ch)
     char c;
     if (ch != '"' && ch != '\'' && ch != '-' && ch != '.') return false;
     if (InCode()) return false;
+    {   /* a table row (it starts with |) stays as typed: "--" in its
+           separator row must stay hyphens, or it's no longer a table */
+        long k = ps;
+        while (k < gCaret && (TB_Char(k) == ' ' || TB_Char(k) == '\t')) k++;
+        if (k < gCaret && TB_Char(k) == '|') return false;
+    }
     switch (ch) {
     case '"':
         c = (char)(opening ? 0xD2 : 0xD3);           /* \u201C \u201D */
