@@ -640,6 +640,7 @@ done:
 static Boolean gHold;                    /* the Library is up: draw nothing */
 
 void Ed_Hold(Boolean hold) { gHold = hold; if (hold) gCaretOn = false; }
+Boolean Ed_IsHeld(void) { return gHold; }
 
 /* Scroll position (DESIGN.md, Layout): a 2-pixel hairline in the right
    edge's last 2 pixels, which lines never paint; only when the document

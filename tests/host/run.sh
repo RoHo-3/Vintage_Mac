@@ -60,6 +60,12 @@ if $CC $SAN -w -o "$OUT/links" links/t.c 2>"$OUT/links.build"; then
     if "$OUT/links" 2>&1 | tee "$OUT/links.log" | grep -q "all pass"; then ok links; else bad links; tail -5 "$OUT/links.log"; fi
 else bad "links (build)"; fi
 
+echo "journal"
+if $CC $SAN -w $INC -o "$OUT/journal" journal/t.c $S/journal.c $S/textbuf.c 2>"$OUT/journal.build"; then
+    if (cd "$OUT" && timeout 300 ./journal >journal.log 2>&1); then ok "journal (History versions)"; tail -1 "$OUT/journal.log" | sed 's/^/        /'; grep versions "$OUT/journal.log" | sed 's/^/        /'
+    else bad journal; tail -5 "$OUT/journal.log" | sed 's/^/        /'; fi
+else bad "journal (build)"; head -8 "$OUT/journal.build"; fi
+
 echo "qr"
 for t in t t2 t3; do
     if $CC $SAN -w -o "$OUT/qr_$t" qr/$t.c 2>"$OUT/qr_$t.build"; then

@@ -57,6 +57,7 @@ unsigned long JR_Hash(void);     /* hash of the whole text buffer */
 typedef struct {
     unsigned long time;               /* seconds since 1904 */
     long          length, end;
+    long          snap;               /* where the snapshot it's built from starts */
     unsigned char label[32];          /* "Imported", or empty */
 } JRVersion;
 short   JR_Versions(JRVersion *out, short max);     /* oldest first */

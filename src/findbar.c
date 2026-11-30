@@ -22,6 +22,7 @@
 #include "about.h"
 #include "drawer.h"
 #include "files.h"
+#include "screen.h"
 #include <Quickdraw.h>
 #include <Fonts.h>
 #include <Events.h>
@@ -328,33 +329,55 @@ static void DrawFold(void)
     KillPoly(p);
 }
 
-/* Fold or unfold Help's header: the Search row slides up over the text
-   and code (or down to show them), a few quick steps, then the page is
-   drawn once below the bar's new edge. Remembered between launches. */
+/* Fold or unfold Help's header: the text and code go (or come back) and
+   the page moves to the bar's new edge, all shown at once (Robert, 204:
+   the sliding steps were slow). Remembered between launches. */
+static void Quiet(Boolean on);
+
 static void ToggleHelpFold(void)
 {
     static Prefs pr;
-    Rect r;
-    RgnHandle rg = NewRgn();
-    short k, step = 14, n = (kHelpBody + step - 1) / step;
-    SetPort(gWin);
-    for (k = 0; k < n && rg; k++) {
-        unsigned long t = TickCount();
-        short d = k == n - 1 ? kHelpBody - step * (n - 1) : step;
-        if (!gHelpFolded)                /* folding: the rows below move up */
-            SetRect(&r, 0, kTitleH, gWin->portRect.right, kTitleH + kHelpBody + kRowH + 1 - k * step);
-        else                             /* unfolding: they move down */
-            SetRect(&r, 0, kTitleH, gWin->portRect.right, kTitleH + kRowH + 1 + (k + 1) * step);
-        ScrollRect(&r, 0, gHelpFolded ? d : -d, rg);
-        while (TickCount() - t < 1) ;
-    }
-    if (rg) DisposeRgn(rg);
+    Quiet(true);
     gHelpFolded = !gHelpFolded;
     Prefs_Load(&pr);
     pr.helpFolded = gHelpFolded;
     Prefs_Save(&pr);
     Ed_SetFrame(true, Bar_Height() - 20);   /* the page, under the new edge */
-    Bar_Draw();
+    Quiet(false);                        /* text and code in or out at once */
+}
+
+/* Opening, closing, folding and changing what the window shows draw once,
+   whole: between Quiet(true) and Quiet(false) nothing reaches the screen
+   (the editor holds, the bar skips drawing, the window is composed off
+   screen), and the end draws the bar and page once and shows them in one
+   CopyBits. Robert, 204: Help drew in pieces, its fold in slow steps. */
+static Boolean gQuiet;
+static short   gQuietN;
+static Boolean gQuietHeld;               /* the editor was held already */
+
+static void Quiet(Boolean on)
+{
+    Rect r;
+    if (on) {
+        if (gQuietN++ > 0) return;
+        Scr_Begin(gWin);
+        gQuietHeld = Ed_IsHeld();
+        Ed_Hold(true);
+        gQuiet = true;
+        return;
+    }
+    if (gQuietN == 0 || --gQuietN > 0) return;
+    gQuiet = false;
+    Ed_Hold(gQuietHeld);
+    if (!gQuietHeld && gWin) {
+        SetPort(gWin);
+        r = gWin->portRect;              /* start clean (off screen: no flash), */
+        EraseRect(&r);                   /* so nothing of the drawer stays */
+        Bar_Draw();
+        Ed_DrawAll();
+        if (!gMode) Chrome_Draw();
+    }
+    Scr_End();
 }
 
 void Bar_Draw(void)
@@ -362,7 +385,7 @@ void Bar_Draw(void)
     Rect r;
     Str63 t;
     unsigned char lab[100];
-    if (!gMode || !gWin) return;
+    if (!gMode || !gWin || gQuiet) return;
     SetPort(gWin);
     SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
     EraseRect(&r);
@@ -506,6 +529,7 @@ static void BarOpen(char mode)
 /* Next TK: the find bar in TK mode, on the next TK after the cursor. */
 void Bar_NextTK(void)
 {
+    Quiet(true);
     if (gMode != 'f' && gMode != 'h' && gMode != 'H') { gWithRepl = true; BarOpen('f'); }
     SetTK(true);
     CStr("TK", gFind);
@@ -513,7 +537,7 @@ void Bar_NextTK(void)
     Focus(kFocusPage);                   /* keep writing; Cmd-G steps */
     Ed_SetHighlight(gFind);
     Go(1, false);
-    Bar_Draw();
+    Quiet(false);
 }
 
 void Bar_OpenFind(void)
@@ -521,13 +545,16 @@ void Bar_OpenFind(void)
     if (gMode == 'h' || gMode == 'H') { Focus(kFocusFind); RedrawFields(); return; }
     if (gMode == 'f') { Focus(kFocusFind); RedrawFields(); return; }
     gWithRepl = true;                    /* one window: Find and Replace */
+    Quiet(true);
     BarOpen('f');
+    Quiet(false);
 }
 
 void Bar_Close(void)
 {
     Rect r;
     if (!gMode) return;
+    Quiet(true);                         /* the page comes back at once */
     SetPort(gWin);
     SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
     EraseRect(&r);                       /* nothing else paints the top row */
@@ -537,8 +564,8 @@ void Bar_Close(void)
     SetTK(false);
     Ed_SetHighlight(NULL);
     gWithRepl = false;
-    Ed_SetFrame(false, 0);               /* redraws the page, unframed */
-    Chrome_Draw();
+    Ed_SetFrame(false, 0);               /* the page, unframed */
+    Quiet(false);
     if (gHasOrigin && gWin) {            /* back to the row it came from */
         gHasOrigin = false;
         Drawer_Zoom(&gWin->portRect, &gOrigin);
@@ -563,7 +590,7 @@ static Boolean ShowVersion(short i)
 }
 
 /* View version i of the open document (History blade); i < 0: the latest. */
-Boolean Bar_View(short i)
+static Boolean View(short i)
 {
     gVersN = JR_Versions(gVers, kMaxVers);
     if (!gVersN) { SysBeep(1); return false; }
@@ -578,7 +605,7 @@ Boolean Bar_View(short i)
 }
 
 /* Help: a read-only page made from the command table (about.c). */
-Boolean Bar_Help(void)
+static Boolean Help(void)
 {
     Ptr t;
     long len;
@@ -601,10 +628,30 @@ Boolean Bar_Help(void)
     return true;
 }
 
+Boolean Bar_View(short i)
+{
+    Boolean ok;
+    Quiet(true);
+    ok = View(i);
+    Quiet(false);
+    return ok;
+}
+
+Boolean Bar_Help(void)
+{
+    Boolean ok;
+    Quiet(true);
+    ok = Help();
+    Quiet(false);
+    return ok;
+}
+
 void Bar_Step(short dir)                 /* -1 older, 1 newer */
 {
     if (gMode != 'h') { SysBeep(1); return; }
+    Quiet(true);                         /* the next version, whole */
     ShowVersion(gVersAt + dir);
+    Quiet(false);
 }
 
 /* Cmd-K: Open This Version as a Copy, beside the document. */

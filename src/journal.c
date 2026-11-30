@@ -20,6 +20,7 @@ static Boolean gNeedSnapshot = true;
 static short   gSinceSnapshot;
 static unsigned char gPrefs;              /* per-document settings */
 static Boolean gPrefsDirty;
+static short   gCacheN = -1;             /* History's index (see JR_Versions) */
 
 /* ---- helpers ------------------------------------------------------------ */
 
@@ -144,6 +145,7 @@ void JR_Attach(const unsigned char *md, short vRef)
     Hide(gName, gVRef);                   /* journals from older builds too */
     gPrefs = 0;                           /* until the journal says otherwise */
     gPrefsDirty = false;
+    gCacheN = -1;                         /* History's index is per document */
 }
 
 void JR_Detach(void) { gAttached = false; JR_Reset(); gPrefs = 0; gPrefsDirty = false; }
@@ -434,99 +436,223 @@ static Boolean RecordOK(const unsigned char *buf, long i, long n, long *len)
     return Sum(payload, *len) == (unsigned short)((payload[*len] << 8) | payload[*len + 1]);
 }
 
+/* History's index, kept while this document's journal only grows: the
+   History blade and the window it opens both ask, and after a checkpoint
+   only the new records are read. Reading and checking a long journal was
+   the slow part (Robert, 204: up to six seconds before a version showed).
+   gCache holds the versions kept so far; the latest checkpoint waits in
+   gPend until a later one shows whether it ends a sitting. */
+#define kCacheMax 64
+static JRVersion gCache[kCacheMax];
+static long      gCacheEOF, gLastSnap;
+static Str63     gCacheName;
+static short     gCacheVRef;
+static JRVersion gPend;
+static Boolean   gHavePend;
+
+static Boolean SameDoc(void)
+{
+    short i;
+    if (gCacheN < 0 || gCacheVRef != gVRef || gCacheName[0] != gName[0]) return false;
+    for (i = 1; i <= gName[0]; i++)
+        if (gCacheName[i] != gName[i]) return false;
+    return true;
+}
+
+/* A record's length fits in the file (the checksum isn't read). */
+static Boolean RecordFits(const unsigned char *buf, long i, long n, long *len)
+{
+    if (i + 7 > n) return false;
+    *len = (long)Get32(buf + i + 1);
+    return *len >= 0 && i + 5 + *len + 2 <= n;
+}
+
+static long JournalEOF(void)
+{
+    short ref;
+    long size = -1;
+    if (!gAttached || FSOpen(gName, gVRef, &ref) != noErr) return -1;
+    GetEOF(ref, &size);
+    FSClose(ref);
+    return size;
+}
+
+/* Read [from, to) of the journal into a new block (NULL: can't). */
+static unsigned char *ReadPart(long from, long to)
+{
+    short ref;
+    long n = to - from;
+    unsigned char *buf;
+    if (n <= 0 || !gAttached || FSOpen(gName, gVRef, &ref) != noErr) return NULL;
+    buf = (unsigned char *)NewPtr(n);
+    if (buf && (SetFPos(ref, fsFromStart, from) != noErr
+                || FSRead(ref, &n, buf) != noErr || n != to - from)) {
+        DisposePtr((Ptr)buf);
+        buf = NULL;
+    }
+    FSClose(ref);
+    return buf;
+}
+
+static void Keep(const JRVersion *v)
+{
+    short k;
+    if (gCacheN == kCacheMax) {          /* full: drop the oldest */
+        for (k = 1; k < kCacheMax; k++) gCache[k - 1] = gCache[k];
+        gCacheN--;
+    }
+    gCache[gCacheN++] = *v;
+}
+
+/* Index records [0, n) of buf, which starts at journal offset base. Only
+   checkpoints and the last record have their checksums read; a version's
+   own records are checked when it's built. Returns where indexing
+   stopped (the end, or a damaged or torn record). */
+static long Scan(const unsigned char *buf, long n, long base)
+{
+    long i, len;
+    short k;
+    for (i = 0; RecordFits(buf, i, n, &len); i += 5 + len + 2) {
+        const unsigned char *p = buf + i + 5;
+        if (i + 5 + len + 2 == n && !RecordOK(buf, i, n, &len)) break;   /* torn */
+        if (buf[i] == 'S') { gLastSnap = base + i; continue; }
+        if (buf[i] != 'C' || len < 17) continue;
+        if (!RecordOK(buf, i, n, &len)) break;
+        if (gHavePend && (gPend.label[0] > 0 || Get32(p) >= gPend.time + 600))
+            Keep(&gPend);
+        gPend.time = Get32(p);
+        gPend.length = (long)Get32(p + 4);
+        gPend.end = base + i + 5 + len + 2;
+        gPend.snap = gLastSnap;
+        k = p[16];
+        if (k > 31 || 17 + k > len) k = 0;
+        gPend.label[0] = (unsigned char)k;
+        BlockMove(p + 17, gPend.label + 1, k);
+        gHavePend = true;
+    }
+    return base + i;
+}
+
 /* The versions worth showing, oldest first: every named checkpoint, the
    last one before a pause of ten minutes or more (the end of a sitting),
    and the newest. At most max, the newest kept. */
 short JR_Versions(JRVersion *out, short max)
 {
-    long n, i, len;
-    unsigned char *buf = ReadAll(&n);
-    short count = 0, k;
-    JRVersion pend;
-    Boolean have = false;
-    if (!buf) return 0;
-    for (i = 0; RecordOK(buf, i, n, &len); i += 5 + len + 2) {
-        const unsigned char *p = buf + i + 5;
-        if (buf[i] != 'C' || len < 17) continue;
-        if (have && (pend.label[0] > 0 || Get32(p) >= pend.time + 600)) {
-            if (count == max) {          /* full: drop the oldest */
-                for (k = 1; k < max; k++) out[k - 1] = out[k];
-                count--;
-            }
-            out[count++] = pend;
-        }
-        pend.time = Get32(p);
-        pend.length = (long)Get32(p + 4);
-        pend.end = i + 5 + len + 2;
-        k = p[16];
-        if (k > 31 || 17 + k > len) k = 0;
-        pend.label[0] = (unsigned char)k;
-        BlockMove(p + 17, pend.label + 1, k);
-        have = true;
+    long eof = JournalEOF(), n;
+    unsigned char *buf;
+    short count = 0, k, all;
+    if (eof < 0) return 0;
+    if (!(SameDoc() && eof >= gCacheEOF)) {   /* start over */
+        gCacheN = 0;
+        gCacheEOF = 0;
+        gLastSnap = -1;
+        gHavePend = false;
+        gCacheVRef = gVRef;
+        for (k = 0; k <= gName[0]; k++) gCacheName[k] = gName[k];
     }
-    if (have && max > 0) {               /* the newest always shows */
-        if (count == max) {
-            for (k = 1; k < max; k++) out[k - 1] = out[k];
-            count--;
+    if (eof > gCacheEOF) {               /* what's new since */
+        if (gCacheEOF == 0) {
+            buf = ReadAll(&n);
+            if (buf) { gCacheEOF = Scan(buf, n, 0); DisposePtr((Ptr)buf); }
+        } else if ((buf = ReadPart(gCacheEOF, eof)) != NULL) {
+            gCacheEOF = Scan(buf, eof - gCacheEOF, gCacheEOF);
+            DisposePtr((Ptr)buf);
         }
-        out[count++] = pend;
     }
-    DisposePtr((Ptr)buf);
+    all = gCacheN + (gHavePend ? 1 : 0);
+    k = all > max ? all - max : 0;       /* the newest max */
+    for (; k < gCacheN; k++) out[count++] = gCache[k];
+    if (gHavePend && max > 0) out[count++] = gPend;   /* the newest always shows */
     return count;
 }
 
-/* A flat text being rebuilt, grown as it needs. */
-static Boolean Apply(Ptr *t, long *len, long *cap, long pos, long del,
-                     const unsigned char *ins, long nIns)
+/* The text being rebuilt, as a gap buffer: the gap follows the edits, so
+   typing (each keystroke an op, one after another) moves almost nothing,
+   where shifting the rest of the text for every op made a long sitting
+   slow to replay. Text: [0, gap) and [gap + gapLen, cap). */
+typedef struct { Ptr t; long cap, gap, gapLen; } Gap;
+
+static long GapLen(const Gap *g) { return g->cap - g->gapLen; }
+
+static Boolean GapApply(Gap *g, long pos, long del, const unsigned char *ins, long nIns)
 {
-    long need = *len - del + nIns;
-    if (pos < 0 || del < 0 || nIns < 0 || pos + del > *len) return false;
-    if (need > *cap) {
-        long c = need + need / 4 + 1024;
+    long len = GapLen(g);
+    if (pos < 0 || del < 0 || nIns < 0 || pos + del > len) return false;
+    if (pos < g->gap)                    /* move the gap to pos */
+        BlockMove(g->t + pos, g->t + pos + g->gapLen, g->gap - pos);
+    else if (pos > g->gap)
+        BlockMove(g->t + g->gap + g->gapLen, g->t + g->gap, pos - g->gap);
+    g->gap = pos;
+    g->gapLen += del;                    /* the deleted text joins the gap */
+    if (nIns > g->gapLen) {              /* grow: the tail moves to the end */
+        long tail = g->cap - g->gap - g->gapLen;
+        long c = g->cap + nIns + g->cap / 4 + 1024;
         Ptr p = NewPtr(c);
         if (!p) return false;
-        BlockMove(*t, p, *len);
-        DisposePtr(*t);
-        *t = p;
-        *cap = c;
+        BlockMove(g->t, p, g->gap);
+        BlockMove(g->t + g->gap + g->gapLen, p + c - tail, tail);
+        DisposePtr(g->t);
+        g->t = p;
+        g->gapLen = c - g->gap - tail;
+        g->cap = c;
     }
-    BlockMove(*t + pos + del, *t + pos + nIns, *len - pos - del);
-    if (nIns) BlockMove(ins, *t + pos, nIns);
-    *len = need;
+    if (nIns) BlockMove(ins, g->t + g->gap, nIns);
+    g->gap += nIns;
+    g->gapLen -= nIns;
     return true;
 }
 
 /* The document's text as it stood at a version (its end, from
    JR_Versions): the last snapshot before it, then the edits up to it.
-   A new block in *text (the caller disposes it); false if it can't be
-   rebuilt (damaged, or not enough memory). */
+   Only that stretch of the journal is read when the index knows where
+   the snapshot is. A new block in *text (the caller disposes it); false
+   if it can't be rebuilt (damaged, or not enough memory). */
 Boolean JR_BuildVersion(long end, Ptr *text, long *textLen)
 {
-    long n, i, len, lastS = -1, k, cap = 0, tlen = 0;
-    unsigned char *buf = ReadAll(&n);
-    Ptr t = NULL;
-    Boolean ok = true;
+    long n, i, len, k, base = 0, snap = -1, eof = JournalEOF();
+    unsigned char *buf = NULL;
+    Gap g;
+    Boolean ok = true, have = false;
     *text = NULL;
     *textLen = 0;
-    if (!buf) return false;
-    if (end > n) end = n;
-    for (i = 0; i < end && RecordOK(buf, i, n, &len); i += 5 + len + 2)
-        if (buf[i] == 'S') lastS = i;
-    if (lastS < 0) { DisposePtr((Ptr)buf); return false; }
-    for (i = lastS; ok && i < end && RecordOK(buf, i, n, &len); i += 5 + len + 2) {
+    g.t = NULL; g.cap = g.gap = g.gapLen = 0;
+    if (eof >= 0 && SameDoc() && eof >= gCacheEOF) {
+        for (k = 0; k < gCacheN; k++)
+            if (gCache[k].end == end) { snap = gCache[k].snap; break; }
+        if (snap < 0 && gHavePend && gPend.end == end) snap = gPend.snap;
+    }
+    if (snap >= 0 && end > snap && end <= eof    /* just the stretch needed */
+        && (buf = ReadPart(snap, end)) != NULL) {
+        n = end - snap;
+        end = n;
+    }
+    if (!buf) {                          /* no index: the whole journal */
+        long lastS = -1;
+        buf = ReadAll(&n);
+        if (!buf) return false;
+        if (end > n) end = n;
+        for (i = 0; i < end && RecordFits(buf, i, n, &len); i += 5 + len + 2)
+            if (buf[i] == 'S') lastS = i;
+        if (lastS < 0) { DisposePtr((Ptr)buf); return false; }
+        base = lastS;                    /* (replay starts there) */
+    } else
+        base = 0;
+    for (i = base; ok && i < end && RecordOK(buf, i, n, &len); i += 5 + len + 2) {
         const unsigned char *p = buf + i + 5;
         if (buf[i] == 'S' && len >= 4) {
-            if (t) DisposePtr(t);
-            cap = len - 4 + 1024;
-            t = NewPtr(cap);
-            if (!t) { ok = false; break; }
-            BlockMove(p + 4, t, len - 4);
-            tlen = len - 4;
-        } else if (buf[i] == 'E' && t) {
+            if (g.t) DisposePtr(g.t);
+            g.cap = len - 4 + 1024;
+            g.t = NewPtr(g.cap);
+            if (!g.t) { ok = false; break; }
+            BlockMove(p + 4, g.t, len - 4);
+            g.gap = len - 4;
+            g.gapLen = 1024;
+            have = true;
+        } else if (buf[i] == 'E' && have) {
             for (k = 4; k + 12 <= len; ) {
                 long pos = (long)Get32(p + k), del = (long)Get32(p + k + 4);
                 long ins = (long)Get32(p + k + 8);
-                if (k + 12 + ins > len || !Apply(&t, &tlen, &cap, pos, del, p + k + 12, ins)) {
+                if (k + 12 + ins > len || !GapApply(&g, pos, del, p + k + 12, ins)) {
                     ok = false;
                     break;
                 }
@@ -535,8 +661,10 @@ Boolean JR_BuildVersion(long end, Ptr *text, long *textLen)
         }
     }
     DisposePtr((Ptr)buf);
-    if (!ok || !t) { if (t) DisposePtr(t); return false; }
-    *text = t;
-    *textLen = tlen;
+    if (!ok || !have) { if (g.t) DisposePtr(g.t); return false; }
+    /* close the gap: the text is one run */
+    BlockMove(g.t + g.gap + g.gapLen, g.t + g.gap, g.cap - g.gap - g.gapLen);
+    *text = g.t;
+    *textLen = GapLen(&g);
     return true;
 }

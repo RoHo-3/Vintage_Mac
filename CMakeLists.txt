@@ -27,6 +27,7 @@ set(SOURCES
     src/findbar.c
     src/about.c
     src/qr.c
+    src/screen.c
     src/celebrate.c
     src/stats.c
     src/textbuf.c

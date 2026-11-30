@@ -41,6 +41,7 @@ void    Ed_AdoptText(void);         /* the buffer was filled directly */
 void    Ed_SetShowMarks(Boolean on);
 Boolean Ed_ShowMarks(void);
 void    Ed_Hold(Boolean hold);
+Boolean Ed_IsHeld(void);
 /* Paragraph formats for the paragraphs the selection touches: 0 normal,
    1-6 heading, 'b' bulleted / 'n' numbered / 't' task list, 'q' quote.
    One that all of them already have is taken off. */

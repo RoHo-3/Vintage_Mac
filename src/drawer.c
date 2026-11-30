@@ -840,20 +840,39 @@ void Drawer_Zoom(const Rect *from, const Rect *to)
 {
     Rect r;
     short k;
+    unsigned long start;
     SetPort(gWin);
     PenPat(&qd.gray);
     PenMode(patXor);
-    for (k = 1; k <= 12; k++) {
-        unsigned long t = TickCount();
+    start = TickCount();   /* on a clock, not a tick per step: */
+    for (k = 1; k <= 12; k++) {          /* the whole zoom takes 10 ticks
+                                            (a sixth of a second), and a slow
+                                            step doesn't add to it */
         r.left   = from->left   + (short)((long)(to->left   - from->left)   * k / 12);
         r.top    = from->top    + (short)((long)(to->top    - from->top)    * k / 12);
         r.right  = from->right  + (short)((long)(to->right  - from->right)  * k / 12);
         r.bottom = from->bottom + (short)((long)(to->bottom - from->bottom) * k / 12);
         FrameRect(&r);
-        while (TickCount() - t < 1) ;
+        while (TickCount() - start < (unsigned long)(k * 10 / 12)) ;
         FrameRect(&r);                   /* (XOR: gone again) */
     }
     PenNormal();
+}
+
+/* From a row to the companion window: the drawer goes without redrawing
+   the page (the window draws it once, whole, when it opens), then the
+   zoom from the row. Already open: the plain close redraws it. */
+static void ToWindow(short i)
+{
+    Rect from;
+    RowRect(i, &from);
+    if (Bar_IsOpen()) { Drawer_Close(); Bar_SetOrigin(&from); return; }
+    gByHover = false;
+    gOpen = false;
+    Ed_Hold(false);
+    Chrome_Hold(false);
+    Drawer_Zoom(&from, &gWin->portRect);
+    Bar_SetOrigin(&from);
 }
 
 static void Activate(short i)
@@ -965,23 +984,19 @@ static void Activate(short i)
     case aVersion:                       /* shown in place, read only; Cmd-< and
                                             Cmd-> step, Esc is now, Cmd-K opens
                                             it as a copy */
-        {   Rect from; RowRect(i, &from); Drawer_Close();
-            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
+        ToWindow(i);
         Bar_View((short)r->arg);
         break;
     case aFindVersions:                  /* the latest version, Find ready */
-        {   Rect from; RowRect(i, &from); Drawer_Close();
-            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
+        ToWindow(i);
         if (Bar_View(-1)) Bar_OpenFind();
         break;
     case aFind:
-        {   Rect from; RowRect(i, &from); Drawer_Close();
-            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
+        ToWindow(i);
         Bar_OpenFind();
         break;
     case aHelp:
-        {   Rect from; RowRect(i, &from); Drawer_Close();
-            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
+        ToWindow(i);
         Bar_Help();
         break;
     case aSmart:                         /* curly quotes, em dashes: as typed */

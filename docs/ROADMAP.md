@@ -197,16 +197,27 @@ validates and adjusts.
 - **Bugs in the companion window's motion and drawing** (Robert, 204,
   Nov 29; after tables):
     1. All the zoom animations run slow (they should take a fifth of a
-       second).
+       second). **Built (214):** the zoom runs on the clock, 10 ticks
+       whatever a step costs, and nothing redraws before it (the drawer
+       hands over without redrawing the page).
     2. Opening Help draws in pieces: the zoom, a pause, the screen goes
        white, then Help and the background, then the bar and its text,
-       then Help's text again. It should draw once, whole.
+       then Help's text again. It should draw once, whole. **Built
+       (214):** the window is composed off screen (screen.c, 22K) and
+       shown in one CopyBits; opening, closing, folding and Cmd-< / Cmd->
+       all draw once.
     3. Help's triangle is slow: unfolding shows an empty white box, then
        the content arrives top to bottom (the QR code seems to slide).
        Folding closes the QR panel, then the content, in two slow steps.
-       The content should pop in and out at once.
+       The content should pop in and out at once. **Built (214):** no
+       steps; the fold draws once, whole.
     4. History's zoom is quick, but the screen takes up to six seconds to
-       show the version afterward: it looks hung.
+       show the version afterward: it looks hung. **Built (214):** the
+       History index is kept and only grows (a checkpoint adds its few
+       bytes), only checkpoints are checksummed to index, a version reads
+       just its stretch from the last snapshot, and the edits replay in a
+       gap buffer (typing no longer shifts the whole text per key). Host
+       test journal/t: 60 versions over 300 checkpoints rebuild exactly.
     5. Find from the drawer has no Replace row. **Decided (Robert, Nov
        30): one window**, both rows from Cmd-F, Cmd-K and the drawer;
        Cmd-H removed. **Built.**

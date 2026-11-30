@@ -74,12 +74,14 @@ void QR_Draw(const char *text, short x, short y, short scale)
     if (!n) return;
     SetRect(&r, x, y, x + (n + 8) * scale, y + (n + 8) * scale);
     EraseRect(&r);
-    for (i = 0; i < n; i++)
+    for (i = 0; i < n; i++)              /* a run of dark modules: one rect */
         for (j = 0; j < n; j++)
             if (QR_Dark(j, i)) {
-                short px = x + (j + 4) * scale, py = y + (i + 4) * scale;
-                SetRect(&r, px, py, px + scale, py + scale);
+                short k = j, px = x + (j + 4) * scale, py = y + (i + 4) * scale;
+                while (k + 1 < n && QR_Dark(k + 1, i)) k++;
+                SetRect(&r, px, py, px + (k - j + 1) * scale, py + scale);
                 PaintRect(&r);
+                j = k;
             }
 }
 
