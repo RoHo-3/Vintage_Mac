@@ -39,11 +39,12 @@ static short ViewBand(void) { return gFramed ? kBand : 0; }
 /* body (0) and heading levels 1-6: size, then metrics measured at init */
 /* One font and body size for the whole app; headings scale from the body
    and snap to sizes the font really has (crisp bitmaps, or TrueType). */
-static short gSize[7] = { 10, 20, 16, 14, 12, 12, 10 };
+static short gSize[8] = { 10, 20, 16, 14, 12, 12, 10, 9 };   /* [7]: table rows, Monaco */
 static short gFontID;                    /* 0: MDW Mono (our families) */
 #define kSize gSize
-static short gAsc[7], gLH[7], gCW[7];
-static Boolean gHave[7];                 /* that size measured yet? */
+#define kTableLevel 7                    /* table rows draw as this level */
+static short gAsc[8], gLH[8], gCW[8];
+static Boolean gHave[8];                 /* that size measured yet? */
 static short gOffH;                      /* the offscreen strip's height */
 static void Need(short level);
 #define Asc(l) (Need(l), gAsc[l])
@@ -159,7 +160,7 @@ static void GetLine(long line, LineInfo *li)
     li->pe = MD_ParaEnd(li->s);
     li->active = gShowMarks;
     li->sty = MD_Parse(li->ps, li->pe, li->active, &lvl);
-    li->level = lvl;
+    li->level = LY_Table(line) ? kTableLevel : lvl;   /* (7: Monaco) */
     li->blk = MD_Block();
     li->x0 = kLeft + MD_Indent(li->blk);
     li->right = kLeft + kColumnW;
@@ -243,6 +244,13 @@ static void SetFont(short level, Boolean isBold, Boolean isItalic)
 {
     short f;
     Style face = 0;
+    if (level == kTableLevel) {          /* a table row: plain Monaco, so padded
+                                            columns line up */
+        TextFont(kFontMonaco);
+        TextSize(kSize[kTableLevel]);
+        TextFace(0);
+        return;
+    }
     if (level > 0) isBold = true;
     if (gCodeRun && gFontID != 0 && gFontID != kFontMonaco) {
         f = kFontMonaco;                 /* code reads as code in any font */
@@ -262,12 +270,12 @@ static void SetFont(short level, Boolean isBold, Boolean isItalic)
 
 /* ---- measuring: every character's real width (fonts may be proportional) */
 
-static unsigned char *gWTab[7][5];       /* [level][plain,b,i,bi,code] -> 256 widths */
+static unsigned char *gWTab[8][5];       /* [level][plain,b,i,bi,code] -> 256 widths */
 
 static void ForgetWidths(void)
 {
     short l, f;
-    for (l = 0; l < 7; l++)
+    for (l = 0; l < 8; l++)
         for (f = 0; f < 5; f++)
             if (gWTab[l][f]) { DisposePtr((Ptr)gWTab[l][f]); gWTab[l][f] = NULL; }
 }
@@ -528,7 +536,7 @@ static void DrawLine(long line, short y)
         goto done;
 
     GetLine(line, &li);
-    base = y + Asc(li.level);
+    base = y + Asc(li.level == kTableLevel ? 0 : li.level);   /* table rows: the body's */
 
     /* the heading prefix hangs in the margin while the cursor is here */
     if (li.active && li.s == li.ps && li.prefixEnd > li.ps) {
@@ -564,6 +572,20 @@ static void DrawLine(long line, short y)
         x += w;
     }
     DrawRun(li.level, runSt, runX, base, n);
+
+    if (li.level == kTableLevel) {       /* a table: its bars dimmed, so the
+                                            words read first */
+        short bw = CW(kTableLevel, 0, '|');
+        PenPat(&qd.gray);
+        PenMode(patBic);
+        for (p = li.s; p < li.e; p++)
+            if (TB_Char(p) == '|') {
+                short bx = XOf(&li, p);
+                SetRect(&r, bx, y, bx + bw, y + h);
+                PaintRect(&r);
+            }
+        PenNormal();
+    }
 
     if (gHi[0]) {                        /* find: a box round each match */
         long lim = li.e, len = TB_Len();
@@ -1450,6 +1472,235 @@ void Ed_BlockFormat(short what)
     }
 }
 
+/* ---- tables -------------------------------------------------------------
+   Simple tables only, as Bear keeps them: rows are lines that start with
+   "|", cells are what lies between the bars, nothing inside is styled.
+   Tab and Shift-Tab go from cell to cell (Tab past the last adds a row);
+   Return adds a row, and Return on an empty row ends the table. */
+
+static long RowEnd(long p)               /* the "\r" (or the end) of p's line */
+{
+    long len = TB_Len();
+    while (p < len && TB_Char(p) != '\r') p++;
+    return p;
+}
+
+/* p's line, if it is a table row: its start and end; false otherwise. */
+static Boolean TableRow(long p, long *rs, long *re)
+{
+    long a, len = TB_Len();
+    if (p < 0 || p > len) return false;
+    a = MD_ParaStart(p);
+    if (!LY_Table(LY_LineOf(a))) return false;
+    *rs = a;
+    *re = RowEnd(a);
+    return true;
+}
+
+static Boolean IsBar(long q, long rs)    /* a cell's bar, not an escaped \| */
+{
+    return TB_Char(q) == '|' && (q == rs || TB_Char(q - 1) != '\\');
+}
+
+/* The delimiter row (| --- | :-: |): Tab passes over it. */
+static Boolean IsDelimRow(long rs, long re)
+{
+    long q;
+    Boolean dash = false;
+    for (q = rs; q < re; q++) {
+        unsigned char c = TB_Char(q);
+        if (c == '-') dash = true;
+        else if (c != '|' && c != ':' && c != ' ' && c != '\t') return false;
+    }
+    return dash;
+}
+
+/* How many cells the row has: bars less one when it ends with a bar. */
+static short CellCount(long rs, long re)
+{
+    long q, last = re;
+    short bars = 0;
+    for (q = rs; q < re; q++)
+        if (IsBar(q, rs)) bars++;
+    while (last > rs && (TB_Char(last - 1) == ' ' || TB_Char(last - 1) == '\t')) last--;
+    if (last > rs && IsBar(last - 1, rs)) bars--;
+    return bars < 1 ? 1 : bars;
+}
+
+/* Select cell k's words (or put the cursor inside it when it's empty). */
+static Boolean SelectCell(long rs, long re, short k)
+{
+    long q, a = -1, b;
+    short n = 0;
+    for (q = rs; q < re; q++)
+        if (IsBar(q, rs)) {
+            if (n == k) { a = q + 1; break; }
+            n++;
+        }
+    if (a < 0) return false;
+    for (b = a; b < re && !IsBar(b, rs); b++)
+        ;
+    if (b == re && k > 0) {              /* past the last bar: no cell there */
+        long t = a;
+        while (t < re && (TB_Char(t) == ' ' || TB_Char(t) == '\t')) t++;
+        if (t == re) return false;
+    }
+    q = a;
+    while (q < b && TB_Char(q) == ' ') q++;
+    while (b > q && TB_Char(b - 1) == ' ') b--;
+    gTyping = false;
+    gGoalX = -1;
+    if (b > q) SetSel(q, b);
+    else {
+        q = a < re && TB_Char(a) == ' ' ? a + 1 : a;
+        SetSel(q, q);
+    }
+    return true;
+}
+
+/* A body row: the delimiter row is somewhere above it in this table. */
+static Boolean BelowDelim(long rs)
+{
+    long a, b;
+    while (rs > 0 && TableRow(rs - 1, &a, &b)) {
+        if (IsDelimRow(a, b)) return true;
+        rs = a;
+    }
+    return false;
+}
+
+/* "|" typed as the first thing in an empty row (one Return or Tab just
+   made): the writer is typing the row out by hand, so the empty cells go
+   and the bar starts the row. True: done. */
+static Boolean TableOwnRow(void)
+{
+    long rs, re, q;
+    if (HasSel() || !TableRow(gCaret, &rs, &re) || gCaret != rs + 2) return false;
+    for (q = rs; q < re; q++)
+        if (TB_Char(q) != '|' && TB_Char(q) != ' ') return false;
+    gTyping = false;
+    Edit(rs, re - rs, "|", 1, false);
+    SetSel(rs + 1, rs + 1);
+    return true;
+}
+
+/* Which cell the cursor is in: bars before it, less the leading one. */
+static short CellAt(long rs, long c)
+{
+    long q;
+    short n = -1;
+    for (q = rs; q < c; q++)
+        if (IsBar(q, rs)) n++;
+    return n;
+}
+
+/* An empty row for this table: "|   |   |" with the row's cell count. */
+static short MakeRow(short cells, char *out)
+{
+    short n = 0, i;
+    if (cells > 30) cells = 30;
+    out[n++] = '|';
+    for (i = 0; i < cells; i++) {
+        out[n++] = ' '; out[n++] = ' '; out[n++] = ' '; out[n++] = '|';
+    }
+    return n;
+}
+
+/* Tab / Shift-Tab in a table row. False: not in one. */
+static Boolean TableTab(short dir)
+{
+    long rs, re, c = SelStart();
+    short k;
+    if (!TableRow(c, &rs, &re)) return false;
+    k = CellAt(rs, c);
+    if (dir > 0) {
+        if (k < 0) k = -1;
+        if (SelectCell(rs, re, k + 1)) return true;
+        while (re < TB_Len() && TableRow(re + 1, &rs, &re))
+            if (!IsDelimRow(rs, re) && SelectCell(rs, re, 0)) return true;
+        {   /* past the last cell of the last row: a new row */
+            char row[130];
+            long cur;
+            short n, cells;
+            TableRow(c, &rs, &re);
+            cells = CellCount(rs, re);
+            while (re < TB_Len() && TableRow(re + 1, &rs, &cur)) re = cur;
+            row[0] = '\r';
+            n = MakeRow(cells, row + 1) + 1;
+            gTyping = false;
+            Edit(re, 0, row, n, false);
+            SetSel(re + 3, re + 3);
+        }
+        return true;
+    }
+    if (k > 0 && SelectCell(rs, re, k - 1)) return true;
+    while (rs > 0 && TableRow(rs - 1, &rs, &re))
+        if (!IsDelimRow(rs, re)) {
+            k = CellCount(rs, re);
+            while (k > 0 && !SelectCell(rs, re, k - 1)) k--;
+            return true;
+        }
+    return true;                         /* the first cell: stay */
+}
+
+/* Return in a table row: a new row below, or out of the table from an
+   empty one. False: not in a row, or before its first bar. */
+static Boolean TableReturn(void)
+{
+    long rs, re, q, first;
+    char row[130];
+    short n;
+    Boolean empty = true;
+    if (HasSel() || !TableRow(gCaret, &rs, &re)) return false;
+    for (first = rs; first < re && !IsBar(first, rs); first++)
+        ;
+    if (gCaret <= first) return false;   /* at the row's start: a plain Return */
+    if (IsDelimRow(rs, re) || !BelowDelim(rs))
+        return false;                    /* the header, or a table still being
+                                            typed by hand: a plain Return */
+    for (q = rs; q < re; q++)
+        if (TB_Char(q) != '|' && TB_Char(q) != ' ' && TB_Char(q) != '\t')
+            { empty = false; break; }
+    gTyping = false;
+    if (empty && !IsDelimRow(rs, re) && rs > 0 && TableRow(rs - 1, &q, &q)) {
+        Edit(rs, re - rs, 0, 0, false);  /* an empty row: the table ends */
+        SetSel(rs, rs);
+        return true;
+    }
+    row[0] = '\r';
+    n = MakeRow(CellCount(rs, re), row + 1) + 1;
+    Edit(re, 0, row, n, false);
+    SetSel(re + 3, re + 3);
+    return true;
+}
+
+/* Insert Table: two columns, a header, its delimiter and one empty row,
+   on lines of their own; the first header selected to type over. */
+void Ed_InsertTable(void)
+{
+    static const char kT[] = "| Column | Column |\r| --- | --- |\r|   |   |";
+    char buf[64];
+    short n = 0, i;
+    long len = TB_Len(), at = HasSel() ? SelEnd() : gCaret, ls = MD_ParaStart(at), start;
+    if (at > ls) {                       /* mid-line: after the line, a blank */
+        at = RowEnd(at);                 /* line between */
+        buf[n++] = '\r';
+        buf[n++] = '\r';
+    } else if (ls >= 2 && TB_Char(ls - 2) != '\r')
+        buf[n++] = '\r';                 /* words just above: a blank line */
+    start = at + n;
+    for (i = 0; kT[i]; i++) buf[n++] = kT[i];
+    if (at < len && TB_Char(at) != '\r') {
+        buf[n++] = '\r';                 /* words after it on this line: */
+        buf[n++] = '\r';                 /* they follow a blank line */
+    } else if (at + 1 < len && TB_Char(at + 1) != '\r')
+        buf[n++] = '\r';                 /* words on the next line: a blank */
+    gTyping = false;                     /* line, or they'd join the table */
+    SetSel(at, at);
+    Edit(at, 0, buf, n, false);
+    SetSel(start + 2, start + 8);        /* "Column", to type over */
+}
+
 /* Tab / Shift-Tab in a list: nest the item(s) a level deeper or shallower. */
 static Boolean IndentItems(short dir)
 {
@@ -1754,12 +2005,16 @@ void Ed_Key(EventRecord *ev)
         return;
     case 0x0D: case 0x03:                                /* return, enter */
         DropLoneOpener();
+        if (TableReturn())
+            return;
         if (ContinueBlock())
             return;
         ch = '\r';
         InsertText(&ch, 1, true);
         return;
     case 0x09:                                           /* tab: 4 spaces */
+        if (TableTab(shift ? -1 : 1))                    /* in a table: cells */
+            return;
         if (IndentItems(shift ? -1 : 1))                 /* in a list: nest */
             return;
         if (!shift)
@@ -1786,6 +2041,7 @@ void Ed_Key(EventRecord *ev)
                     return;
                 }
             }
+            if (c == '|' && TableOwnRow()) return;
             if (!HasSel() && gSmart && Smarten(ch)) return;
             InsertText(&ch, 1, true);
         }
@@ -2477,7 +2733,7 @@ static void Need(short level)
 static void Measure(void)
 {
     short i;
-    for (i = 0; i < 7; i++)
+    for (i = 0; i < 8; i++)
         gHave[i] = false;                /* measured again as needed */
     Need(0);                             /* the body, which every page has */
     SetPort(gWin);
@@ -2535,6 +2791,7 @@ void Ed_SetFontChoice(short fontID, short body)
     for (i = 0; i < 7; i++)
         gSize[i] = Snap(f, (short)((long)body * kPct[i] / 100));
     if (gSize[1] > 24) gSize[1] = Snap(f, 24);
+    gSize[7] = Snap(kFontMonaco, body);  /* table rows: Monaco near the body */
     SetPort(gWin);
     Measure();
     gOffOK = gOffBits.baseAddr != 0;     /* the offscreen strip is fixed-height */

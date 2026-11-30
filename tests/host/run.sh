@@ -73,7 +73,7 @@ else
 fi
 
 echo "golden"
-if $CC $SAN -w $INC -o "$OUT/snap" golden/snap.c $S/textbuf.c $S/layout.c $S/markdown.c $S/encoding.c $H/stubs/qdstub.c 2>"$OUT/snap.build"; then
+if $CC $SAN -w $INC -DHAVE_LY_TABLE -o "$OUT/snap" golden/snap.c $S/textbuf.c $S/layout.c $S/markdown.c $S/encoding.c $H/stubs/qdstub.c 2>"$OUT/snap.build"; then
     for s in golden/samples/*.md; do
         n=$(basename "$s" .md)
         "$OUT/snap" "$s" >"$OUT/golden_$n.txt" 2>&1

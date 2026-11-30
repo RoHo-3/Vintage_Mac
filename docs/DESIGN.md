@@ -376,6 +376,27 @@ inserts one right after the selection.
   fills black while open.
 - Notes never count toward the word count.
 
+### Tables (0.07)
+
+Simple tables only, the way Bear keeps them: a header row, the `---`
+delimiter row and body rows, each a line starting with `|`. GitHub,
+Obsidian, iA Writer and Bear all read the same file.
+- **On the page:** rows set in Monaco at the body size, so padded columns
+  line up as typed; the bars draw dimmed so the words read first. Nothing
+  in a cell is styled (`**x**` shows as typed), and smart quotes and
+  dashes stay out of rows, so the delimiter survives. A long row wraps;
+  no column alignment, merged cells or cell styling (deviation from GFM's
+  rendered tables, by choice: the page shows the source).
+- **Insert Table** (Cmd-K): two columns, the delimiter and one empty row,
+  on lines of their own with blank lines around; the first header is
+  selected to type over.
+- **Keys:** Tab selects the next cell (skipping the delimiter row; past
+  the last cell, a new row); Shift-Tab the one before. Return below the
+  delimiter adds an empty row; Return on an empty row ends the table.
+  Return on the header, on the delimiter or before a row's first bar is a
+  plain Return, and a `|` typed into a fresh empty row replaces it, so
+  typing a table by hand works as before.
+
 ### Images
 
 The app never loads or decodes images (no practical PNG/JPEG decoding on a

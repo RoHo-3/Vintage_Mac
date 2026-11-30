@@ -15,6 +15,7 @@ static short   gCLevel;
 static long    gCaretAbs = -1;             /* where the writer is typing */
 
 static unsigned char gBlock, gCBlock;      /* block info of the last parse */
+static Boolean gTable, gCTable;            /* the last parse was a table row */
 static short   gForceFence = -1;           /* layout: fence state, or -1 */
 static short   gCFence = -1;
 static MD_FenceQuery gFenceQuery;
@@ -22,6 +23,7 @@ static MD_FenceQuery gFenceQuery;
 void MD_ForceFence(short inFence) { gForceFence = inFence; }
 void MD_SetFenceQuery(MD_FenceQuery q) { gFenceQuery = q; }
 unsigned char MD_Block(void) { return gBlock; }
+Boolean MD_Table(void) { return gTable; }
 
 short MD_Indent(unsigned char blk)
 {
@@ -325,6 +327,7 @@ const unsigned char *MD_Parse(long start, long end, Boolean active,
         && (short)fenceIn == gCFence) {
         *level = gCLevel;
         gBlock = gCBlock;
+        gTable = gCTable;
         return gSty;
     }
     if (!Reserve(len + 1))
@@ -334,6 +337,7 @@ const unsigned char *MD_Parse(long start, long end, Boolean active,
         gSty[i] = 0;
     *level = 0;
     p = 0;
+    gTable = false;
 
     if (fenceIn) {                       /* inside a ``` block: all code */
         if (IsFence(start, end)) {
@@ -425,6 +429,18 @@ const unsigned char *MD_Parse(long start, long end, Boolean active,
         }
     } else
         p = q;
+
+    /* a table row (simple tables, GitHub style): a line that starts with
+       | outside quotes and lists. Drawn in Monaco so padded columns line
+       up; nothing inside is parsed, so no marker hides and shifts them. */
+    if (*level == 0 && kind == 0 && quote == 0) {
+        q = p;
+        while (q < len && (gTxt[q] == ' ' || gTxt[q] == '\t')) q++;
+        if (q < len && gTxt[q] == '|') {
+            gTable = true;
+            goto finish;
+        }
+    }
 
     /* setext heading: plain text with === or --- on the next line */
     if (*level == 0 && kind == 0 && quote == 0 && end < TB_Len()
@@ -563,5 +579,6 @@ finish:
     gCEnd = end;
     gCActive = active;
     gCLevel = *level;
+    gCTable = gTable;
     return gSty;
 }

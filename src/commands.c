@@ -50,6 +50,7 @@ static const Command kCommands[] = {
     { cTasks,       "Write",    "Task List",            "todo to-do checkbox check checklist tick",    "Cmd-Shift-9", "A task with a box to tick. Or type - [ ] and a space; click the box to tick it." },
     { cQuote,       "Write",    "Quote",                "blockquote block quote citation cite",        "Cmd-Shift-'", "Make this paragraph a quote. Or type > and a space; >> for a quote inside a quote." },
     { cFootnote,    "Write",    "Insert Footnote",      "note reference citation source endnote",     "", "Puts a numbered mark ([^1]) at the cursor and its note at the end of the document, with the cursor in the note ready to type. Jump to Footnote goes back. Or type [^1] yourself and a line starting [^1]: at the end." },
+    { cTable,       "Write",    "Insert Table",         "table grid columns rows cells chart tabular", "", "Puts a small table at the cursor: a header row, the --- line under it and one empty row, with the first header selected to type over. Tab goes to the next cell (past the last, a new row); Shift-Tab goes back; Return adds a row, and Return on an empty row ends the table. Or type rows yourself, each starting with |." },
     { cInsertTK,    "Write",    "Insert TK",            "placeholder to come mark later fill in xxx",  "", "Puts TK at the cursor: a placeholder for a fact, name or number to fill in later, so you can keep writing. Next TK finds each one; the drawer marks documents that still have some. Or just type TK." },
     { cUndo,        "Write",    "Undo",                 "revert back mistake",                         "Cmd-Z", "Take back the last change." },
     { cRedo,        "Write",    "Redo",                 "again forward",                               "Cmd-Shift-Z", "Put back what Undo took." },
@@ -286,6 +287,9 @@ void Cmd_Run(short id)
             Chrome_ShowMessage((const unsigned char *)"\pFootnote marks go in the text, not in a note", 3);
         else
             Stats_FootnoteAdded();
+        break;
+    case cTable:
+        Ed_InsertTable();
         break;
     case cJumpFootnote:
         if (!Ed_JumpFootnote())

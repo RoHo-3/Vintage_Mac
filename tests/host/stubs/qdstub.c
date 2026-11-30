@@ -40,7 +40,7 @@ void GetPort(GrafPtr*p){*p=0;}
 Boolean EqualRect(const Rect*a,const Rect*b){return a->top==b->top&&a->left==b->left&&a->bottom==b->bottom&&a->right==b->right;}
 Boolean EmptyRect(const Rect*r){return r->bottom<=r->top||r->right<=r->left;}
 
-void PenPat(const Pattern*p){} void PenNormal(void){}
+void PenPat(const Pattern*p){} void PenNormal(void){} void PenMode(short m){}
 void Chrome_PastedText(const char *t, long n){}
 Boolean Chrome_FooterShown(void){return 0;}
 void GetClip(RgnHandle r){} void SetClip(RgnHandle r){} void SectRgn(RgnHandle a, RgnHandle b, RgnHandle c){} void DisposeRgn(RgnHandle r){}

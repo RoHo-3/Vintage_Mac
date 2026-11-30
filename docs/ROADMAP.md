@@ -147,6 +147,17 @@ validates and adjusts.
 - **Links: Back** (Cmd-[) along followed links: **built (198)**.
 - **Fix the links host test:** `./a%2` (a broken % escape) fails, and
   did before 198.
+- **Simple tables** (Robert, Nov 29: option 2 plus Insert Table; simple
+  tables only, as Bear keeps them): **built**. Rows are lines that start
+  with `|` (outside quotes, lists and code), set in Monaco with the bars
+  dimmed and nothing inside styled; a 2-column Insert Table in Cmd-K;
+  Tab / Shift-Tab between cells (Tab past the last adds a row), Return
+  adds a row below the delimiter, Return on an empty row ends the table,
+  and a `|` typed into a fresh empty row takes it over, so a table typed
+  by hand isn't fought. Regression: golden snapshots of every Markdown
+  sample (only table rows changed), editor/table and editor/tablefuzz
+  host tests. 0.08: look at wide tables on the SE/30 (rows wrap; no
+  column alignment, by design).
 - **Image placeholders** and an Insert Image command.
 - **Smart typography** (curly quotes, em dash, ellipsis as you type; off
   by default, as it changes the Markdown source): **built (196)**,
@@ -255,8 +266,6 @@ work in one pass, validated and changed as needed on the spot.
 
 Whatever we table along the way lands here, decided with real use.
 Today:
-- **Tables:** post-v1 unless decided otherwise (hard on a 512-pixel,
-  1-bit screen).
 - Template guides (P2), from Polish below.
 - **How to give feedback (Robert provides the "how to").** Decided: the
   repository's Issues page, reached by the QR code (built in About and
