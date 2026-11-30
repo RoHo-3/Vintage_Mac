@@ -183,6 +183,22 @@ validates and adjusts.
   .Sound driver can't get it back. Test from a cold boot with our app
   the first to make a sound; if that rings, find a Sound Manager route
   Snow voices in the background instead (and confirm on the SE/30).
+- **Bugs in the companion window's motion and drawing** (Robert, 204,
+  Nov 29; after tables):
+    1. All the zoom animations run slow (they should take a fifth of a
+       second).
+    2. Opening Help draws in pieces: the zoom, a pause, the screen goes
+       white, then Help and the background, then the bar and its text,
+       then Help's text again. It should draw once, whole.
+    3. Help's triangle is slow: unfolding shows an empty white box, then
+       the content arrives top to bottom (the QR code seems to slide).
+       Folding closes the QR panel, then the content, in two slow steps.
+       The content should pop in and out at once.
+    4. History's zoom is quick, but the screen takes up to six seconds to
+       show the version afterward: it looks hung.
+    5. Find from the drawer has no Replace row. Either the drawer gets a
+       Replace... row opening the same window with the second row, or
+       Find and Find and Replace become one window (decide with Robert).
 - **Help: collapse the header** (Robert, 0.06 review): a triangle at the
   top of Help folds away the text and QR code, leaving only the Search
   row (Search, Next, Previous); the panel slides up so more of Help shows.

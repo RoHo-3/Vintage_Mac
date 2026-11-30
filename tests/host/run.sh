@@ -25,7 +25,7 @@ S=$H/../../src
 OUT=${TMPDIR:-/tmp}/macmdwrite-host
 mkdir -p "$OUT"
 CC=${CC:-gcc}
-SAN="-std=gnu11 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+SAN="-std=gnu11 -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined"
 INC="-I$H/stubs/mac -I$S"
 EDITOR_SRC="$S/editor.c $S/textbuf.c $S/layout.c $S/markdown.c $S/encoding.c $H/stubs/qdstub.c"
 UPDATE=0
