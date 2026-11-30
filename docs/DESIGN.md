@@ -222,8 +222,11 @@ Esc does) names it: Find, Find and Replace, Find TKs, a version ("Nov 27
 colons, the fields (square, text 3 px inside, as the Dialog Manager draws
 them), and Mac push buttons, inverted while pressed: Next (the default,
 ringed: Return) and Previous; Replace and Replace All on the second row;
-Older and Newer on a version. Cmd-F opens Find alone; Cmd-K Replace… adds
-the second row in place. While the bar is open the page is framed with a
+Older and Newer on a version. Cmd-F opens Find alone; Cmd-H (or Cmd-K
+Replace…) adds the second row in place. From a drawer row (a version,
+Find…, Help) the window opens with the Finder's zoom: twelve dotted
+outlines growing from the row to the screen, a tick each (Robert's pick,
+"Transition A"). While the bar is open the page is framed with a
 modal dialog's border (thin outer line, 2 px gap, 3 px inner line, dimmed
 outside), and the word count, clock and save dot stay hidden. The notes
 below are the earlier design; where they differ, this paragraph holds.

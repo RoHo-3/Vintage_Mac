@@ -159,7 +159,10 @@ validates and adjusts.
   dialog fields and push buttons, Chicago where the Mac uses it), so
   0.08 validates the finished look on the SE/30.
 - **A transition from a blade to the companion window** (Robert, 0.06
-  review): going from the drawer (History's versions, Find…, Help) into
+  review): **A, the zoom outlines (Robert, Nov 29; B liked, C dropped),
+  built (203)**: twelve dotted XOR outlines from the row picked to the
+  screen, a tick each, as the Finder opens a window; matches what Mac
+  users expect and costs a Mac Plus almost nothing. Earlier note: going from the drawer (History's versions, Find…, Help) into
   the Companion Tools & Features canvas is abrupt today. Design a short,
   1-bit-friendly move, such as the blade closing as the title bar and
   frame draw in, or a zoom-rect outline like the Finder's opening a

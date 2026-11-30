@@ -822,6 +822,39 @@ static void Pop(void)
     DrawTop();
 }
 
+/* ---- from a blade to the companion window (0.07, Robert's pick: A) ---- */
+
+/* Where row i sits on the screen now. */
+static void RowRect(short i, Rect *r)
+{
+    short x = (gDepth - 1) * kStep;
+    short y = gY + kRowsTop + (i - gStack[gDepth - 1].top) * kRowH;
+    SetRect(r, x + 1, y, x + kPanelW - 2, y + kRowH);
+}
+
+/* The Finder's zoom: twelve dotted outlines growing from the row picked
+   to the screen's edge, one a tick, each drawn and taken away in XOR, so
+   nothing is left behind and it costs a Mac Plus almost nothing. */
+static void ZoomFrom(const Rect *from)
+{
+    Rect to = gWin->portRect, r;
+    short k;
+    SetPort(gWin);
+    PenPat(&qd.gray);
+    PenMode(patXor);
+    for (k = 1; k <= 12; k++) {
+        unsigned long t = TickCount();
+        r.left   = from->left   + (short)((long)(to.left   - from->left)   * k / 12);
+        r.top    = from->top    + (short)((long)(to.top    - from->top)    * k / 12);
+        r.right  = from->right  + (short)((long)(to.right  - from->right)  * k / 12);
+        r.bottom = from->bottom + (short)((long)(to.bottom - from->bottom) * k / 12);
+        FrameRect(&r);
+        while (TickCount() - t < 1) ;
+        FrameRect(&r);                   /* (XOR: gone again) */
+    }
+    PenNormal();
+}
+
 static void Activate(short i)
 {
     Row *r;
@@ -931,19 +964,19 @@ static void Activate(short i)
     case aVersion:                       /* shown in place, read only; Cmd-< and
                                             Cmd-> step, Esc is now, Cmd-K opens
                                             it as a copy */
-        Drawer_Close();
+        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
         Bar_View((short)r->arg);
         break;
     case aFindVersions:                  /* the latest version, Find ready */
-        Drawer_Close();
+        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
         if (Bar_View(-1)) Bar_OpenFind();
         break;
     case aFind:
-        Drawer_Close();
+        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
         Bar_OpenFind();
         break;
     case aHelp:
-        Drawer_Close();
+        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
         Bar_Help();
         break;
     case aSmart:                         /* curly quotes, em dashes: as typed */
