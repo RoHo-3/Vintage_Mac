@@ -338,6 +338,9 @@ static void DrawFold(void)
    the page moves to the bar's new edge, all shown at once (Robert, 204:
    the sliding steps were slow). Remembered between launches. */
 static void Quiet(Boolean on);
+static void MarkStart(const char *what);
+static void Mark(const char *label);
+static Boolean gQuietBarOnly;            /* the page took care of itself */
 
 static void ToggleHelpFold(void)
 {
@@ -364,7 +367,6 @@ static void ToggleHelpFold(void)
 static Boolean gQuiet;
 static short   gQuietN;
 static Boolean gQuietHeld;               /* the editor was held already */
-static Boolean gQuietBarOnly;            /* the page took care of itself */
 
 /* Window Timing (Cmd-K, test builds): where the last open, fold or close
    spent its time, in ticks, so the slow part is measured, not guessed. */
