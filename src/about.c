@@ -306,6 +306,29 @@ static const char *const kGuide[] = {
     "- Select text and a small pill offers formatting.\r",
     "- It saves on its own, and History keeps the versions.\r",
     "- A link to another document opens with a Cmd-click.\r",
+    "## Keys and clicks on the page\r",
+    "- **Moving**: the arrow keys; Option-Left and Option-Right a word; "
+    "Cmd-Left and Cmd-Right the start and end of the line; Cmd-Up and "
+    "Cmd-Down (or Home and End) the top and bottom; Page Up and Page Down "
+    "a screen.\r",
+    "- **Selecting**: hold Shift with any of those; drag with the mouse; "
+    "Shift-click to extend; double-click a word; Cmd-A all.\r",
+    "- **Deleting**: Delete the letter before, Option-Delete the word, "
+    "Cmd-Delete back to the line's start; forward delete (Del) the letter "
+    "after. Hidden Markdown marks are stepped over, never deleted by "
+    "accident.\r",
+    "- **Return and Tab**: Return carries on a list or quote, and on an "
+    "empty item ends it; Tab nests a list item, Shift-Tab brings it back; "
+    "in a table Tab and Shift-Tab go from cell to cell. Elsewhere Tab puts "
+    "in four spaces.\r",
+    "- **Clicks**: click a task's box to tick it; Cmd-click a link to "
+    "follow it (Cmd-[ comes back); press and hold for Paste and Select All; "
+    "move the pointer to the top for the strip.\r",
+    "- **Find** (Cmd-F): Return or Cmd-G the next match, Shift-Return or "
+    "Cmd-Shift-G the one before; Tab between Find and Replace; Esc closes.\r",
+    "- **In the Library**: the arrow keys move, Return opens, typing a "
+    "letter jumps to a name, Cmd-R renames, Cmd-D duplicates, Cmd-Delete "
+    "moves to the Trash, Cmd-Up goes up a folder, Esc goes back to writing.\r",
     "## The drawer (Cmd-\\ , or the button at the top left)\r",
     "- Your writing's documents and folders, the open one in bold; a dot marks "
     "a document that still has a TK to fill in.\r",
@@ -366,7 +389,7 @@ Boolean Help_Build(Ptr *text, long *len)
     short n, i, g;
     const Command *t = Cmd_Table(&n);
     static const char *const kGroups[] = { "Navigate", "Write", "Document", "View", "App", 0 };
-    b.cap = 16000;
+    b.cap = 24000;                       /* about 12K today */
     b.p = NewPtr(b.cap);
     b.n = 0;
     if (!b.p) return false;
