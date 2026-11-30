@@ -1,0 +1,53 @@
+# golden/samples/blocks.md: 180 chars, 20 lines
+L0 0-9 P lvl=0 kind=0 q=1 ld=0 fo=0 |> A quote|
+  away  111100000000000000
+  caret 111100000000000000
+L1 10-28 P lvl=0 kind=0 q=2 ld=0 fo=0 |> > A nested quote|
+  away  111111110000000000000000000000000000
+  caret 111111110000000000000000000000000000
+L2 29-45 P lvl=0 kind=0 q=3 ld=0 fo=0 |> > > Three deep|
+  away  11111111111100000000000000000000
+  caret 11111111111100000000000000000000
+L3 46-68 P lvl=0 kind=0 q=3 ld=0 fo=0 |> > > > Four is capped|
+  away  11111111111100000000000000000000000000000000
+  caret 11111111111100000000000000000000000000000000
+L4 69-69 P lvl=0 kind=0 q=0 ld=0 fo=0 ||
+L5 70-73 P lvl=0 kind=5 q=0 ld=0 fo=0 |---|
+  away  212121
+  caret 202020
+L6 74-77 P lvl=0 kind=5 q=0 ld=0 fo=0 |***|
+  away  212121
+  caret 202020
+L7 78-81 P lvl=0 kind=5 q=0 ld=0 fo=0 |___|
+  away  212121
+  caret 202020
+L8 82-87 P lvl=0 kind=5 q=0 ld=0 fo=0 |- - -|
+  away  2121212121
+  caret 2020202020
+L9 88-88 P lvl=0 kind=0 q=0 ld=0 fo=0 ||
+L10 89-92 P lvl=0 kind=6 q=0 ld=0 fo=1 |```|
+  away  212121
+  caret 202020
+L11 93-103 P lvl=0 kind=7 q=0 ld=0 fo=1 |code block|
+  away  08080808080808080808
+  caret 08080808080808080808
+L12 104-134 P lvl=0 kind=7 q=0 ld=0 fo=1 |  keeps **stars** and # hashes|
+  away  080808080808080808080808080808080808080808080808080808080808
+  caret 080808080808080808080808080808080808080808080808080808080808
+L13 135-138 P lvl=0 kind=6 q=0 ld=0 fo=0 |```|
+  away  212121
+  caret 202020
+L14 139-139 P lvl=0 kind=0 q=0 ld=0 fo=0 ||
+L15 140-148 P lvl=0 kind=6 q=0 ld=0 fo=1 |```swift|
+  away  2121212121212121
+  caret 2020202020202020
+L16 149-158 P lvl=0 kind=7 q=0 ld=0 fo=1 |let x = 1|
+  away  080808080808080808
+  caret 080808080808080808
+L17 159-162 P lvl=0 kind=6 q=0 ld=0 fo=0 |```|
+  away  212121
+  caret 202020
+L18 163-179 P lvl=0 kind=0 q=0 ld=0 fo=0 |After the fence.|
+  away  00000000000000000000000000000000
+  caret 00000000000000000000000000000000
+L19 180-180 P lvl=0 kind=0 q=0 ld=0 fo=0 ||

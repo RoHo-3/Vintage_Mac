@@ -9,6 +9,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  host-tests:
+    # The regression suite (tests/host/run.sh): editor, layout and Markdown
+    # tests under AddressSanitizer, the footer, links, the QR encoder, and
+    # golden layout snapshots of every Markdown feature. A failure here
+    # fails the build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: QR decoder for the QR test
+        run: pip install --quiet opencv-python-headless
+      - name: Run the host tests
+        run: tests/host/run.sh
+
   build-68k:
     runs-on: ubuntu-latest
     container: ghcr.io/autc04/retro68:latest
