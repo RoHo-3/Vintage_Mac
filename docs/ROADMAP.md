@@ -136,6 +136,11 @@ validates and adjusts.
 - **Moving writings between Macs** (BlueSCSI with Wi-Fi), designed and
   drafted against disk images: no last-write-wins (one side changed:
   take it; both: keep both, the other as "Name (from other Mac)").
+  **Design draft written (Nov 30):** "Mac MD Write: moving writings
+  between Macs (design draft, 0.07)",
+  https://claude.ai/artifact/FpbjvTXuGNpPmxNzXbQXb6 — Send to Other Mac /
+  Bring Back through an exchange folder, a sync record of hashes, the
+  four outcomes; six decisions for Robert before any code.
 - **Export**, and **Fountain** import/export with it (a title page from
   the script's `#` line).
 - **Links, the rest:** a Links blade (what links here), a back stack for
