@@ -230,7 +230,7 @@ validates and adjusts.
        test journal/t: 60 versions over 300 checkpoints rebuild exactly.
     Robert, 215 (Nov 30): still slow. Help: the zoom, then 3.5 s before
     the content; the fold 3+ s; Esc could open the drawer and close it
-    again (the close box sits on the drawer's hover corner). **221:** the
+    again (the close box sits on the drawer's hover corner). **222:** the
     live document's and Help's layouts are kept (no re-wrap on close, nor
     when Help opens again); the fold slides the page with one ScrollRect
     and draws only the new lines; the QR code is a kept bitmap; a close
