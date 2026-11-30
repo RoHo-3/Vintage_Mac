@@ -250,6 +250,13 @@ validates and adjusts.
   "back up my files" or "create a new template" find the right Help line
   or Cmd-K command. A table of phrases per command (like the Cmd-K search
   words, but in a writer's words), searched from Help's Search row.
+  **Built (216):** ask.c cuts a question to the words that matter, widens
+  them with everyday synonyms ("title" is a heading, "back up" is History)
+  and scores each command (name, then search words, then help). Help's
+  Search: two words or more, or a word Help doesn't contain, selects the
+  best answering line ("Answer 1 of 3"; Return goes to the next). Cmd-K:
+  when nothing matches as typed, the best answers are listed. Host test
+  ask/t asks 27 everyday questions of the real command table.
 
 ## 0.08 alpha — on a real Macintosh
 

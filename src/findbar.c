@@ -23,6 +23,7 @@
 #include "drawer.h"
 #include "files.h"
 #include "screen.h"
+#include "ask.h"
 #include <Quickdraw.h>
 #include <Fonts.h>
 #include <Events.h>
@@ -56,6 +57,9 @@ static Boolean gSearchDirty;             /* the Find field changed: search at a 
 static unsigned long gTyped;
 static short  gFocus;
 static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
+static Boolean gAsking;                  /* Help: a question, its answers */
+static long    gAnsA[5], gAnsB[5];
+static short   gAnsN, gAnsAt;
 static unsigned long gSeenEdit;          /* recount after the page changes */
 static Boolean gTK;                      /* TK mode: Next TK, the TK rule */
 static void SetTK(Boolean on);
@@ -263,6 +267,7 @@ static void CountText(unsigned char *t)
     t[0] = 0;
     if (!gFind[0]) return;
     if (!gCount) { CStr("Not found", t); return; }
+    if (gAsking) { CStr("Answer ", t); }
     NumToString(gBefore + 1 > gCount ? gCount : gBefore + 1, n); Cat(t, n);
     CStr(" of ", n); Cat(t, n);
     NumToString(gCount, n); Cat(t, n);
@@ -456,6 +461,7 @@ static void RedrawFields(void)
 static void Recount(void)
 {
     long a, b;
+    if (gAsking) { gCount = gAnsN; gBefore = gAnsAt; gSeenEdit = Ed_LastEditTick(); return; }
     Ed_SelRange(&a, &b);
     gCount = Ed_CountMatches(gFind, a, &gBefore);
     gSeenEdit = Ed_LastEditTick();
@@ -463,10 +469,21 @@ static void Recount(void)
 
 /* Select the next (dir 1) or previous (-1) match; from the selection.
    fromStart: while typing the search (no beep when there's no match yet). */
+static void Retarget(void);
+
 static Boolean Go(short dir, Boolean fromStart)
 {
     long a, b, at;
+    if (gSearchDirty && gMode == 'H') { gSearchDirty = false; SyncFind(); Retarget(); return true; }
     if (gSearchDirty) { gSearchDirty = false; SyncFind(); Ed_SetHighlight(gFind); }
+    if (gAsking) {                       /* Help: the next (or previous) answer */
+        if (!gAnsN) { if (!fromStart) SysBeep(1); return false; }
+        gAnsAt = (short)((gAnsAt + dir + gAnsN) % gAnsN);
+        Ed_Select(gAnsA[gAnsAt], gAnsB[gAnsAt]);
+        Recount();
+        RedrawFields();
+        return true;
+    }
     if (!gFind[0]) return false;
     Ed_SelRange(&a, &b);
     at = Ed_FindFrom(gFind, fromStart ? a : (dir > 0 ? b : a), dir);
@@ -485,6 +502,18 @@ static Boolean Go(short dir, Boolean fromStart)
 /* The find text changed: show the first match at or after the cursor. */
 static void Retarget(void)
 {
+    gAsking = false;
+    if (gMode == 'H' && gFind[0]
+        && (Ask_IsQuestion((const char *)gFind + 1, gFind[0]) || Ed_FindFrom(gFind, 0, 1) < 0)) {
+        gAsking = true;                  /* "how do I…": the best answers */
+        Ed_SetHighlight(NULL);
+        gAnsN = Help_Answer(gFind, gAnsA, gAnsB, 5);
+        gAnsAt = 0;
+        if (gAnsN) Ed_Select(gAnsA[0], gAnsB[0]);
+        Recount();
+        RedrawFields();
+        return;
+    }
     Ed_SetHighlight(gFind);
     if (gFind[0]) Go(1, true);
     else { gCount = gBefore = 0; RedrawFields(); }
@@ -560,6 +589,7 @@ void Bar_Close(void)
     EraseRect(&r);                       /* nothing else paints the top row */
     if (gMode == 'h' || gMode == 'H') Ed_ViewEnd();   /* back to the live text */
     gMode = 0;
+    gAsking = false;
     Focus(kFocusPage);
     SetTK(false);
     Ed_SetHighlight(NULL);
@@ -621,6 +651,7 @@ static Boolean Help(void)
     BarOpen('H');
     Chrome_HideForView();                /* no word count or clock on Help */
     gFind[0] = 0;
+    gAsking = false;
     SetFieldText(gFindTE, gFind);
     Ed_SetHighlight(gFind);
     Focus(kFocusPage);

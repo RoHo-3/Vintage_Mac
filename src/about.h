@@ -15,7 +15,8 @@ void    About_OpenLink(const char *url);       /* a web link: address and QR cod
 void    QR_Draw(const char *text, short x, short y, short scale);   /* with its border */
 short   QR_Width(const char *text, short scale);
 extern const char kIssuesURL[];                /* the project's Issues page */
-Boolean Help_Build(Ptr *text, long *len);         /* Markdown; caller disposes */
+Boolean Help_Build(Ptr *text, long *len);
+short   Help_Answer(const unsigned char *q, long *starts, long *ends, short max);   /* "How do I…" */         /* Markdown; caller disposes */
 short   About_Wrap(const char *t, short x, short y, short width, short lineH);   /* next baseline */
 
 #endif

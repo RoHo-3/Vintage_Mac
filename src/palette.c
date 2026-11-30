@@ -1,5 +1,6 @@
 #include "celebrate.h"
 #include "palette.h"
+#include "ask.h"
 #include "commands.h"
 #include "overlay.h"
 
@@ -86,6 +87,23 @@ static void Filter(void)
         for (i = 0; i < n && gHitN < kMaxHits; i++)
             if (i < kMaxCmds && gAvail[i] && Match(&t[i], i) == pass)
                 gHits[gHitN++] = i;
+    if (gHitN == 0 && gQLen > 0) {       /* "how do I make something bold": */
+        AskQuery q;                      /* the words that matter, best first */
+        static short score[kMaxCmds];
+        short k, best;
+        if (Ask_Parse(gQuery, gQLen, &q)) {
+            for (i = 0; i < n && i < kMaxCmds; i++)
+                score[i] = gAvail[i] ? Ask_Score(&q, t[i].name, t[i].keys, t[i].help) : 0;
+            while (gHitN < kMaxHits && gHitN < 6) {
+                best = -1;
+                for (k = 0; k < n && k < kMaxCmds; k++)
+                    if (score[k] > 0 && (best < 0 || score[k] > score[best])) best = k;
+                if (best < 0) break;
+                gHits[gHitN++] = best;
+                score[best] = 0;
+            }
+        }
+    }
     gSel = gTop = 0;
 }
 

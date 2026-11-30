@@ -21,6 +21,8 @@
 #include "celebrate.h"
 #include "about.h"
 #include "commands.h"
+#include "ask.h"
+#include "textbuf.h"
 #include "editor.h"
 #include "chrome.h"
 #include "build_number.h"
@@ -249,6 +251,9 @@ static const char *const kGuide[] = {
     "Mac MD Write has three places: the Library, the writing screen, and the "
     "writing screen's drawer. Every command is also in Cmd-K: press it and "
     "type a word for what you want. Esc leaves Help.\r",
+    "Search (above) takes a question too: type \"how do I add a table\" and "
+    "the best answer is selected; Return goes to the next best. Cmd-K "
+    "understands questions the same way.\r",
     "## The Library (Cmd-O)\r",
     "- **Recent**, at the top: the documents you opened last. A document from "
     "a writing shows the writing's name under its own.\r",
@@ -305,6 +310,50 @@ static const char *const kGuide[] = {
     "## Every command (Cmd-K)\r",
     0
 };
+
+/* "How do I…" in Help: the paragraphs of the Help text (in the text
+   buffer while Help shows) that best answer the question, best first:
+   up to max, as [starts, ends). A command's line is scored with its
+   name and search words; a guide line ("- **Footnotes**: …") with its
+   bold name; headings aren't answers. */
+short Help_Answer(const unsigned char *q, long *starts, long *ends, short max)
+{
+    AskQuery a;
+    short n, i, k, found = 0, sc[8];
+    const Command *t = Cmd_Table(&n);
+    long len = TB_Len(), p = 0, e;
+    static char para[700], name[64];
+    if (max > 8) max = 8;
+    if (!q[0] || !Ask_Parse((const char *)q + 1, q[0], &a)) return 0;
+    while (p < len) {
+        short m = 0, s, nm = 0;
+        const char *keys = NULL;
+        for (e = p; e < len && TB_Char(e) != '\r'; e++)
+            if (m < 699) para[m++] = (char)TB_Char(e);
+        para[m] = 0;
+        if (m > 0 && para[0] != '#') {
+            name[0] = 0;
+            if (m > 4 && para[0] == '-' && para[2] == '*' && para[3] == '*') {
+                for (i = 4; i < m && nm < 63 && !(para[i] == '*' && para[i + 1] == '*'); i++)
+                    name[nm++] = para[i];
+                name[nm] = 0;
+                for (i = 0; i < n; i++)
+                    if (!strcmp(t[i].name, name)) { keys = t[i].keys; break; }
+            }
+            s = Ask_Score(&a, name, keys, para);
+            if (s > 0) {                 /* keep the best max, best first */
+                for (k = found; k > 0 && sc[k - 1] < s; k--)
+                    if (k < max) { sc[k] = sc[k - 1]; starts[k] = starts[k - 1]; ends[k] = ends[k - 1]; }
+                if (k < max) {
+                    sc[k] = s; starts[k] = p; ends[k] = e;
+                    if (found < max) found++;
+                }
+            }
+        }
+        p = e + 1;
+    }
+    return found;
+}
 
 Boolean Help_Build(Ptr *text, long *len)
 {

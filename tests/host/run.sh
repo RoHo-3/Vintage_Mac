@@ -65,6 +65,12 @@ if $CC $SAN -w $INC -DRELINK_HOST_TEST -o "$OUT/relink" relink/t.c $S/relink.c $
     if "$OUT/relink" >"$OUT/relink.log" 2>&1; then ok "relink (links follow renames)"; else bad relink; tail -8 "$OUT/relink.log" | sed 's/^/        /'; fi
 else bad "relink (build)"; head -8 "$OUT/relink.build"; fi
 
+echo "ask"
+python3 ask/gen.py $S/commands.c "$OUT/cmds.inc"
+if $CC $SAN -w -DASK_HOST_TEST -I$S -I"$OUT" -o "$OUT/ask" ask/t.c $S/ask.c 2>"$OUT/ask.build"; then
+    if "$OUT/ask" >"$OUT/ask.log" 2>&1; then ok "ask (how do I...)"; else bad ask; tail -8 "$OUT/ask.log" | sed 's/^/        /'; fi
+else bad "ask (build)"; head -8 "$OUT/ask.build"; fi
+
 echo "journal"
 if $CC $SAN -w $INC -o "$OUT/journal" journal/t.c $S/journal.c $S/textbuf.c 2>"$OUT/journal.build"; then
     if (cd "$OUT" && timeout 300 ./journal >journal.log 2>&1); then ok "journal (History versions)"; tail -1 "$OUT/journal.log" | sed 's/^/        /'; grep versions "$OUT/journal.log" | sed 's/^/        /'

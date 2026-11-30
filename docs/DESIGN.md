@@ -291,6 +291,12 @@ Built for 0.06.
   with its shortcut and one line on what it does. That list is generated
   from the command table (`commands.c`, each entry's `help` text), so a
   new command is in Help as soon as it's in Cmd-K.
+- **"How do I…" (0.07, built 216):** Search takes a question. Two words
+  or more (or a word Help doesn't contain) select the line that best
+  answers it, "Answer 1 of 3" beside the field, Return for the next.
+  Cmd-K does the same when nothing matches the words as typed. The
+  question is cut to the words that matter, with everyday synonyms
+  (ask.c), so new commands are answered as soon as they're in the table.
 
 ### Going back
 
