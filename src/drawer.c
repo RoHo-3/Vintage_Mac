@@ -501,13 +501,13 @@ static void BuildRows(void)
         AddRow("25 minutes", aGoal, 25);
         AddRow("45 minutes", aGoal, 45);
         AddRow("60 minutes", aGoal, 60);
-        AddRow("Other\311", aGoalOther, 'm');
+        AddRow("Custom\311", aGoalOther, 'm');
         r = AddRow("", aNone, 0); r->sep = 1;
         AddRow("New words", aNone, 0);
         AddRow("250 words", aGoal, -250);
         AddRow("500 words", aGoal, -500);
         AddRow("1,000 words", aGoal, -1000);
-        AddRow("Other\311", aGoalOther, 'w');
+        AddRow("Custom\311", aGoalOther, 'w');
         if (Chrome_GoalKind()) {
             r = AddRow("", aNone, 0); r->sep = 1;
             r = AddRow("Stop This Goal", aGoalOff, 0);

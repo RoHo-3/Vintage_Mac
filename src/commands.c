@@ -74,8 +74,8 @@ static const Command kCommands[] = {
     { cClock,       "View",     "Show Session Clock",   "timer time elapsed hide turn off",            "", "Show or hide the session clock in the footer." },
     { cDrawer,      "View",     "Drawer",               "menu sidebar hamburger panel",                "Cmd-\\", "Open the drawer." },
     { cSettings,    "View",     "Settings\311",         "preferences options prefs font size",         "", "Text size, font, footer, the Library's place." },
-    { cFocusMinutes,"View",     "Focus for Minutes\311", "timer goal pomodoro session time write sprint", "", "Set a goal in minutes; it starts when you start typing." },
-    { cFocusWords,  "View",     "Focus for Words\311",   "goal target count write sprint new words",    "", "Set a goal in new words." },
+    { cFocusMinutes,"View",     "Focus for Minutes\311", "timer goal pomodoro session time write sprint custom", "", "Set a goal in minutes; it starts when you start typing." },
+    { cFocusWords,  "View",     "Focus for Words\311",   "goal target count write sprint new words custom",    "", "Set a goal in new words." },
     { cFocusClear,  "View",     "Clear Focus Goal",     "stop cancel timer goal turn off",             "", "Stop the current goal." },
     { cStats,       "Navigate", "Stats for Writers\311", "statistics totals words time milestones progress numbers", "", "Your totals: words, time, days, documents, goals; milestones reached." },
 #if kCelebrationGallery

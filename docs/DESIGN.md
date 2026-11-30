@@ -438,7 +438,7 @@ half a second. Cost: one tiny redraw per second.
 **Focus (drawer → Focus ›, top level; also Cmd-K):** a goal for this
 sitting, in minutes or in new words (built in 104-106).
 - Presets: 10 · 15 · 25 · 45 · 60 minutes, 250 · 500 · 1,000 new words, and
-  Other… (a small dialog; it offers the last number used, kept across
+  Custom… (Robert renamed it from Other…, Nov 29; a small dialog; it offers the last number used, kept across
   launches). Stop This Goal
   ends one early. The drawer row shows the goal set ("25 min").
 - **In progress (0.06):** the goal sits **centred** in the footer, apart
@@ -554,7 +554,7 @@ redraw mid-write and a bar would only flash. The dithered dot is an honest
 | `<Project name> ›` | the project's name | Project documents (Outline pinned first) and folders › |
 | `Sections ›` | Sections | Headings of the current document, indented by level |
 | `Links ›` | Links | Links in this document (target, ⚠ if broken, web links marked) and **Linking here** — backlinks from other project documents. Clicking goes there; editing/removing stays in the link pill |
-| `Focus ›` | Focus | 10 · 15 · 25 · 45 · 60 min, 250 · 500 · 1,000 new words, Other…, Stop This Goal |
+| `Focus ›` | Focus | 10 · 15 · 25 · 45 · 60 min, 250 · 500 · 1,000 new words, Custom…, Stop This Goal |
 | `Find…` | (no blade) | Opens the find bar (see Find & Replace), Cmd-F |
 | `History ›` | History | One timeline of versions (see below) |
 | `Export ›` | Export | Markdown… · Print… · Template… |

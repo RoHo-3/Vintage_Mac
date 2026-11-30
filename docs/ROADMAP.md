@@ -167,7 +167,15 @@ validates and adjusts.
   1-bit-friendly move, such as the blade closing as the title bar and
   frame draw in, or a zoom-rect outline like the Finder's opening a
   window, and keep it quick on an SE/30 (part of the native-look pass).
-- **The bell is silent (first thing for 0.07).** 190: no sound at a goal
+- **The bell: solved (Robert's tests, Nov 29, build 204).** From a cold
+  boot it rings from Bell only and at a 1-minute goal typed through, and
+  a system beep (a Find with no match) doesn't silence it. The silence
+  came from testing in one Snow session after the Sound control panel
+  and earlier builds' Sound Manager channel had played: the .Sound driver
+  can't play once the Sound Manager holds the hardware. 0.08: check on
+  the SE/30 whether a sound played elsewhere first (an alert, the Sound
+  control panel) silences it until restart; if so, say so in the Product
+  Guide. Earlier notes: 190: no sound at a goal
   or from Bell only, though the same Sound Driver bell rang in 178's
   gallery test after a restart (it was silent there first, after the
   Sound control panel had played sounds). Lead: once the Sound Manager
