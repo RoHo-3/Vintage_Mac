@@ -591,6 +591,16 @@ Boolean Chrome_Hovering(void)
     return gHoverSince != 0 && !gHoverFired;
 }
 
+/* Something just closed under the pointer (a window's close box is where
+   the drawer's button is): the hover waits until the pointer leaves the
+   corner and comes back. */
+void Chrome_DisarmHover(void)
+{
+    gHoverSince = TickCount();
+    gHoverFired = true;
+    gHoverWant = false;
+}
+
 Boolean Chrome_TakeHoverOpen(void)
 {
     Boolean w = gHoverWant;

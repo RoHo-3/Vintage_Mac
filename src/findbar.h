@@ -28,5 +28,6 @@ Boolean Bar_Click(Point pt, Boolean shift);   /* true: it was in the bar */
 Boolean Bar_Paste(void);               /* Cmd-V into a field */
 Boolean Bar_FieldCommand(char c);      /* Cmd-C, X, A in a field */
 void    Bar_Draw(void);
+void    Bar_ShowTiming(void);          /* Cmd-K Window Timing (test builds) */
 void    Bar_Idle(void);
 #endif

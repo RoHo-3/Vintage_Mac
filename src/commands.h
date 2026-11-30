@@ -17,7 +17,7 @@ enum {
     cMarks, cNextSection, cPrevSection, cSections,
     cLibrary, cNew, cSave,
     cBigger, cSmaller, cNextFont, cWords, cClock, cDrawer, cSettings,
-    cTiming, cQuit,
+    cTiming, cWinTiming, cQuit,
     cNextTK, cInsertTK, cBack,
     cFocusMinutes, cFocusWords, cFocusClear, cHistory,
     cFootnote, cTable, cImage, cJumpFootnote,

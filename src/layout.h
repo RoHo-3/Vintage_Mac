@@ -16,6 +16,8 @@ typedef short (*LY_Measure)(short level, unsigned char sty, unsigned char c);
 
 Boolean LY_Init(short width, LY_Measure measure);   /* column width, pixels */
 Boolean LY_Rebuild(void);
+Ptr     LY_Save(void);           /* the layout, to restore for the same text */
+Boolean LY_Restore(Ptr saved);
 void    LY_SetShowMarks(Boolean on);   /* markers shown in every paragraph */
 
 /* The paragraph holding this position shows its Markdown markers. */

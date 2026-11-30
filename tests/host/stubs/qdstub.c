@@ -45,3 +45,4 @@ void Chrome_PastedText(const char *t, long n){}
 Boolean Chrome_FooterShown(void){return 0;}
 void GetClip(RgnHandle r){} void SetClip(RgnHandle r){} void SectRgn(RgnHandle a, RgnHandle b, RgnHandle c){} void DisposeRgn(RgnHandle r){}
 short TextWidth(const void*t,short f,short n){ return (short)(n*6); } void InsetRect(Rect*r,short h,short v){ r->left+=h; r->right-=h; r->top+=v; r->bottom-=v; }
+void ScrollRect(const Rect*r,short dh,short dv,RgnHandle u){}

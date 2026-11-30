@@ -419,6 +419,16 @@ static Boolean gViewing;                 /* a past version shown, read only */
 static Ptr     gLive;                    /* the live text, held while viewing */
 static long    gLiveLen, gLiveTop, gLiveA, gLiveC;
 static unsigned long *gLiveHash;         /* the live paragraphs, sorted */
+/* Layouts kept so a view opens and closes without wrapping every line
+   again (Robert, 215: Help took seconds to appear): the live document's,
+   while a view is up, and the last viewed text's (Help, opened again).
+   gLayoutGen changes whenever fonts or Show Markdown do. */
+static unsigned long gLayoutGen = 1;
+static Ptr      gLiveLY;
+static unsigned long gLiveLYGen;
+static Ptr      gViewLY;
+static unsigned long gViewLYGen, gViewLYHash;
+static long     gViewLYLen;
 static long    gLiveHashN;
 static long   *gDiffPS;                  /* viewed paragraphs not in the live text */
 static long    gDiffN;
@@ -2271,6 +2281,7 @@ void Ed_SetShowMarks(Boolean on)
     if (on == gShowMarks) return;
     gShowMarks = on;
     LY_SetShowMarks(on);
+    gLayoutGen++;
     MD_Invalidate();
     LY_Rebuild();
     if (gAnchor == gCaret) {             /* caret never rests inside a hidden "# " */
@@ -2503,6 +2514,36 @@ void Ed_SetFrame(Boolean on, short px)
     Ed_DrawAll();
 }
 
+/* The framed page's top moves (Help's header folds or unfolds): the page
+   on screen slides by the difference in one ScrollRect, and only the lines
+   that come into view at the bottom are drawn (Robert, 215: the fold took
+   seconds, redrawing every line). */
+void Ed_ShiftFrame(short px)
+{
+    short oldTop, newTop, dy;
+    Rect r;
+    RgnHandle rg;
+    long line;
+    short y;
+    if (!gFramed || px == gInset || gHold) { Ed_SetFrame(true, px); return; }
+    oldTop = kStripH + (gTopPad - kTopPadBase);
+    gInset = px;
+    gTopPad = kTopPadBase + px + ViewBand();
+    newTop = kStripH + (gTopPad - kTopPadBase);
+    dy = newTop - oldTop;
+    SetPort(gWin);
+    HideCaret();
+    rg = NewRgn();
+    SetRect(&r, 0, dy < 0 ? newTop : oldTop, gWin->portRect.right, Bottom());
+    if (rg) { ScrollRect(&r, 0, dy, rg); DisposeRgn(rg); }
+    if (dy < 0) {                        /* lines come into view at the bottom */
+        for (line = gTop, y = LineTop(gTop); line < LY_Count() && y + LineH(line) <= Bottom() + dy; line++)
+            y += LineH(line);
+        DrawLines(line, kToEnd);
+    }
+    ShowCaret();
+}
+
 void Ed_SetTopInset(short px)            /* the page starts px lower (find bar) */
 {
     gInset = px;
@@ -2660,11 +2701,20 @@ static void FindDiffs(void)              /* the viewed text, paragraph by paragr
 
 static void ShowText(const char *t, long n, long top)
 {
+    unsigned long h = 5381;
+    long i;
+    for (i = 0; i < n; i++) h = h * 33 + (unsigned char)t[i];
     TB_Replace(0, TB_Len(), t, n);
     MD_Invalidate();
-    LY_Rebuild();
     gAnchor = gCaret = 0;
-    LY_SetCaret(0);
+    LY_SetCaret(0);                      /* laid out with the cursor at the top */
+    if (!(gViewLY && gViewLYGen == gLayoutGen && gViewLYLen == n && gViewLYHash == h
+          && LY_Restore(gViewLY))) {     /* the same text as last time: its layout */
+        LY_Rebuild();
+        if (gViewLY) DisposePtr(gViewLY);
+        gViewLY = LY_Save();
+        gViewLYGen = gLayoutGen; gViewLYLen = n; gViewLYHash = h;
+    }
     gTop = top < LY_Count() ? top : (LY_Count() > 0 ? LY_Count() - 1 : 0);
     FindDiffs();
     Ed_DrawAll();
@@ -2682,14 +2732,18 @@ static void Repad(void)                  /* the bands come and go with a view */
 Boolean Ed_ViewText(const char *t, long n, Boolean diffs)
 {
     gWantDiffs = diffs;
+    if (diffs && !gLiveHash && gViewing) HashLive();   /* Help, then a version */
     if (!gViewing) {
         gLiveLen = TB_Len();
         gLive = NewPtr(gLiveLen > 0 ? gLiveLen : 1);
         if (!gLive) return false;
         TB_Copy(0, gLiveLen, gLive);
         gLiveTop = gTop; gLiveA = gAnchor; gLiveC = gCaret;
-        HashLive();
+        if (gLiveLY) DisposePtr(gLiveLY);
+        gLiveLY = LY_Save();             /* put back as it is on the way out */
+        gLiveLYGen = gLayoutGen;
         gViewing = true;
+        if (diffs) HashLive();           /* a version: its changes marked */
     }
     Repad();
     HideCaret();
@@ -2708,8 +2762,11 @@ void Ed_ViewEnd(void)
     if (gDiffPS) { DisposePtr((Ptr)gDiffPS); gDiffPS = 0; }
     gDiffN = 0;
     MD_Invalidate();
-    LY_Rebuild();
     gAnchor = gLiveA; gCaret = gLiveC;
+    LY_SetCaret(gLiveC);
+    if (!(gLiveLY && gLiveLYGen == gLayoutGen && LY_Restore(gLiveLY)))
+        LY_Rebuild();                    /* fonts changed meanwhile: wrap again */
+    if (gLiveLY) { DisposePtr(gLiveLY); gLiveLY = 0; }
     LY_SetCaret(gCaret);
     gTop = gLiveTop;
     Ed_DrawAll();
@@ -2822,6 +2879,7 @@ static void Need(short level)
 static void Measure(void)
 {
     short i;
+    gLayoutGen++;                        /* kept layouts are for other fonts */
     for (i = 0; i < 8; i++)
         gHave[i] = false;                /* measured again as needed */
     Need(0);                             /* the body, which every page has */

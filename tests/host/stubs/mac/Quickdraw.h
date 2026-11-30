@@ -24,3 +24,4 @@ void GetClip(RgnHandle r);
 void SetClip(RgnHandle r);
 void SectRgn(RgnHandle a, RgnHandle b, RgnHandle dst);
 short TextWidth(const void*,short,short); void InsetRect(Rect*,short,short);
+void ScrollRect(const Rect*,short,short,RgnHandle);

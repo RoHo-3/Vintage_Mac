@@ -228,6 +228,14 @@ validates and adjusts.
        just its stretch from the last snapshot, and the edits replay in a
        gap buffer (typing no longer shifts the whole text per key). Host
        test journal/t: 60 versions over 300 checkpoints rebuild exactly.
+    Robert, 215 (Nov 30): still slow. Help: the zoom, then 3.5 s before
+    the content; the fold 3+ s; Esc could open the drawer and close it
+    again (the close box sits on the drawer's hover corner). **221:** the
+    live document's and Help's layouts are kept (no re-wrap on close, nor
+    when Help opens again); the fold slides the page with one ScrollRect
+    and draws only the new lines; the QR code is a kept bitmap; a close
+    disarms the hover; Cmd-K Window Timing shows where each open, fold or
+    close spends its time, for Robert to read out.
     5. Find from the drawer has no Replace row. **Decided (Robert, Nov
        30): one window**, both rows from Cmd-F, Cmd-K and the drawer;
        Cmd-H removed. **Built.**

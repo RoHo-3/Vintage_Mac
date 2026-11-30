@@ -68,12 +68,13 @@ static short Code(const char *text)
 }
 
 /* The QR code for text at (x, y), scale pixels a module, with its white
-   border (four modules, as the standard asks). */
-void QR_Draw(const char *text, short x, short y, short scale)
+   border (four modules, as the standard asks). Painted once into a
+   bitmap kept for that text and scale; after that one CopyBits (Help's
+   header draws it every time it opens or unfolds). */
+static void PaintCode(short n, short x, short y, short scale)
 {
     Rect r;
-    short i, j, n = Code(text);
-    if (!n) return;
+    short i, j;
     SetRect(&r, x, y, x + (n + 8) * scale, y + (n + 8) * scale);
     EraseRect(&r);
     for (i = 0; i < n; i++)              /* a run of dark modules: one rect */
@@ -85,6 +86,46 @@ void QR_Draw(const char *text, short x, short y, short scale)
                 PaintRect(&r);
                 j = k;
             }
+}
+
+void QR_Draw(const char *text, short x, short y, short scale)
+{
+    static BitMap bm;
+    static char forText[256];
+    static short forScale;
+    static Boolean have;
+    short n = Code(text), w;
+    Rect dst;
+    GrafPtr port;
+    if (!n) return;
+    w = (n + 8) * scale;
+    if (!have || forScale != scale || strcmp(forText, text)) {
+        GrafPort gp;                     /* paint it once, off screen */
+        if (bm.baseAddr) { DisposePtr(bm.baseAddr); bm.baseAddr = 0; }
+        have = false;
+        bm.rowBytes = (short)(((w + 15) / 16) * 2);
+        bm.baseAddr = NewPtr((long)bm.rowBytes * w);
+        if (bm.baseAddr) {
+            SetRect(&bm.bounds, 0, 0, w, w);
+            GetPort(&port);
+            OpenPort(&gp);
+            SetPortBits(&bm);
+            PortSize(w, w);
+            RectRgn(gp.visRgn, &bm.bounds);
+            ClipRect(&bm.bounds);
+            PaintCode(n, 0, 0, scale);
+            ClosePort(&gp);
+            SetPort(port);
+            strncpy(forText, text, sizeof forText - 1);
+            forText[sizeof forText - 1] = 0;
+            forScale = scale;
+            have = true;
+        }
+    }
+    if (!have) { PaintCode(n, x, y, scale); return; }   /* no memory: as before */
+    SetRect(&dst, x, y, x + w, y + w);
+    GetPort(&port);
+    CopyBits(&bm, &port->portBits, &bm.bounds, &dst, srcCopy, NULL);
 }
 
 short QR_Width(const char *text, short scale)
@@ -227,6 +268,7 @@ void About_Open(void)
 
 void About_Close(void)
 {
+    Chrome_DisarmHover();                /* a click to close isn't a hover */
     if (!gOpen) return;
     gOpen = false;
     gLink[0] = 0;

@@ -187,6 +187,33 @@ Boolean LY_Init(short width, LY_Measure measure)
 void LY_SetCaret(long pos) { gCaret = pos; MD_SetCaret(pos); }
 void LY_SetShowMarks(Boolean on) { gShowMarks = on; }
 
+/* The whole layout as one block, to put back later without wrapping the
+   text again (the live document under Help or a version; Help itself
+   when it opens again). Only valid for the same text, width and fonts. */
+Ptr LY_Save(void)
+{
+    Ptr s = NewPtr(sizeof(long) + gN * (sizeof(long) + 2));
+    if (!s) return NULL;
+    BlockMove(&gN, s, sizeof(long));
+    BlockMove(gStart, s + sizeof(long), gN * sizeof(long));
+    BlockMove(gPara, s + sizeof(long) + gN * sizeof(long), gN);
+    BlockMove(gBlk, s + sizeof(long) + gN * (sizeof(long) + 1), gN);
+    return s;
+}
+
+Boolean LY_Restore(Ptr s)
+{
+    long n;
+    if (!s) return false;
+    BlockMove(s, &n, sizeof(long));
+    if (!Grow(&gStart, &gPara, &gBlk, &gCapLines, n > 0 ? n : 1)) return false;
+    BlockMove(s + sizeof(long), gStart, n * sizeof(long));
+    BlockMove(s + sizeof(long) + n * sizeof(long), gPara, n);
+    BlockMove(s + sizeof(long) + n * (sizeof(long) + 1), gBlk, n);
+    gN = n;
+    return true;
+}
+
 Boolean LY_Rebuild(void)
 {
     Boolean f;

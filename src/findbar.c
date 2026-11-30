@@ -342,13 +342,18 @@ static void Quiet(Boolean on);
 static void ToggleHelpFold(void)
 {
     static Prefs pr;
+    MarkStart("Fold");
     Quiet(true);
     gHelpFolded = !gHelpFolded;
-    Prefs_Load(&pr);
+    Ed_Hold(false);                      /* the page slides itself, off screen */
+    Ed_ShiftFrame(Bar_Height() - 20);    /* to the bar's new edge */
+    Ed_Hold(true);
+    Mark("slide");
+    gQuietBarOnly = true;
+    Quiet(false);                        /* text and code in or out at once */
+    Prefs_Load(&pr);                     /* remembered: after it's shown */
     pr.helpFolded = gHelpFolded;
     Prefs_Save(&pr);
-    Ed_SetFrame(true, Bar_Height() - 20);   /* the page, under the new edge */
-    Quiet(false);                        /* text and code in or out at once */
 }
 
 /* Opening, closing, folding and changing what the window shows draw once,
@@ -359,6 +364,48 @@ static void ToggleHelpFold(void)
 static Boolean gQuiet;
 static short   gQuietN;
 static Boolean gQuietHeld;               /* the editor was held already */
+static Boolean gQuietBarOnly;            /* the page took care of itself */
+
+/* Window Timing (Cmd-K, test builds): where the last open, fold or close
+   spent its time, in ticks, so the slow part is measured, not guessed. */
+#define kMarks 8
+static unsigned long gMarkT[kMarks];
+static const char   *gMarkL[kMarks];
+static short         gMarkN;
+static const char   *gMarkWhat = "";
+static void MarkStart(const char *what) { gMarkWhat = what; gMarkN = 0; gMarkT[0] = TickCount(); gMarkL[0] = ""; gMarkN = 1; }
+static void Mark(const char *label) { if (gMarkN < kMarks) { gMarkT[gMarkN] = TickCount(); gMarkL[gMarkN++] = label; } }
+
+static void Tenths(unsigned char *s, const char *label, unsigned long ticks)
+{
+    unsigned long t = (ticks * 10 + 3) / 6;     /* hundredths of a second */
+    if (s[0]) { s[++s[0]] = ','; s[++s[0]] = ' '; }
+    while (*label && s[0] < 90) s[++s[0]] = (unsigned char)*label++;
+    s[++s[0]] = ' ';
+    if (t >= 100) s[++s[0]] = (unsigned char)('0' + t / 100 % 10);
+    s[++s[0]] = (unsigned char)('0' + t / 10 % 10);
+    s[++s[0]] = '.';
+    s[++s[0]] = (unsigned char)('0' + t % 10);
+}
+
+void Bar_ShowTiming(void)
+{
+    unsigned char m[120];
+    short i;
+    m[0] = 0;
+    if (gMarkN < 2) { CStr("Open Help or History first", m); Chrome_ShowMessage(m, 4); return; }
+    Tenths(m, gMarkWhat, gMarkT[gMarkN - 1] - gMarkT[0]);
+    m[++m[0]] = ':';
+    for (i = 1; i < gMarkN && m[0] < 100; i++) {
+        unsigned char part[40];
+        part[0] = 0;
+        Tenths(part, gMarkL[i], gMarkT[i] - gMarkT[i - 1]);
+        m[++m[0]] = ' ';
+        {   short k; for (k = 1; k <= part[0] && m[0] < 118; k++) m[++m[0]] = part[k]; }
+        if (i < gMarkN - 1 && m[0] < 118) m[++m[0]] = ',';
+    }
+    Chrome_ShowMessage(m, 10);
+}
 
 static void Quiet(Boolean on)
 {
@@ -374,15 +421,23 @@ static void Quiet(Boolean on)
     if (gQuietN == 0 || --gQuietN > 0) return;
     gQuiet = false;
     Ed_Hold(gQuietHeld);
-    if (!gQuietHeld && gWin) {
+    Mark("work");
+    if (!gQuietHeld && gWin && gQuietBarOnly) {
+        Bar_Draw();                      /* the page slid on its own */
+        Mark("bar");
+    } else if (!gQuietHeld && gWin) {
         SetPort(gWin);
         r = gWin->portRect;              /* start clean (off screen: no flash), */
         EraseRect(&r);                   /* so nothing of the drawer stays */
         Bar_Draw();
+        Mark("bar");
         Ed_DrawAll();
         if (!gMode) Chrome_Draw();
+        Mark("page");
     }
+    gQuietBarOnly = false;
     Scr_End();
+    Mark("show");
 }
 
 void Bar_Draw(void)
@@ -583,6 +638,7 @@ void Bar_Close(void)
 {
     Rect r;
     if (!gMode) return;
+    MarkStart("Close");
     Quiet(true);                         /* the page comes back at once */
     SetPort(gWin);
     SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
@@ -600,6 +656,9 @@ void Bar_Close(void)
         gHasOrigin = false;
         Drawer_Zoom(&gWin->portRect, &gOrigin);
     }
+    Chrome_DisarmHover();                /* the close box sits where the drawer's
+                                            button is: resting there isn't asking
+                                            for the drawer (Robert, 215) */
 }
 
 /* ---- viewing a version ---------------------------------------------------- */
@@ -646,8 +705,10 @@ static Boolean Help(void)
         gHelpFolded = pr.helpFolded != 0;
     }
     if (!Help_Build(&t, &len)) { SysBeep(1); return false; }
+    Mark("build");
     if (!Ed_ViewText(t, len, false)) { DisposePtr(t); SysBeep(1); return false; }
     DisposePtr(t);
+    Mark("layout");
     BarOpen('H');
     Chrome_HideForView();                /* no word count or clock on Help */
     gFind[0] = 0;
@@ -662,6 +723,7 @@ static Boolean Help(void)
 Boolean Bar_View(short i)
 {
     Boolean ok;
+    MarkStart("Version");
     Quiet(true);
     ok = View(i);
     Quiet(false);
@@ -671,6 +733,7 @@ Boolean Bar_View(short i)
 Boolean Bar_Help(void)
 {
     Boolean ok;
+    MarkStart("Help");
     Quiet(true);
     ok = Help();
     Quiet(false);

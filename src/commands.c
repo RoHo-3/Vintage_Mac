@@ -91,6 +91,7 @@ static const Command kCommands[] = {
     { cHelp,        "App",      "Help\311",             "how to manual guide instructions commands shortcuts keys", "Cmd-?", "This page: the Library, the writing screen, the drawer and every command." },
     { cAbout,       "App",      "About Mac MD Write\311", "version info credits feedback report issue idea bug qr", "", "What the app is for, its version, and a QR code to report issues or ideas." },
     { cTiming,      "App",      "Launch Timing",        "speed performance startup slow time how long", "", "How long the last launch took, step by step." },
+    { cWinTiming,   "App",      "Window Timing",        "speed performance slow help history fold time how long", "", "How long the last Help, version, fold or close took, step by step (for testing)." },
     { cQuit,        "App",      "Quit",                 "exit close leave stop",                       "Cmd-Q", "Save and quit." },
 };
 
@@ -278,6 +279,7 @@ void Cmd_Run(short id)
     case cDrawer:      Drawer_Open(); break;
     case cSettings:    Drawer_OpenBlade('t'); break;
     case cTiming:      App_ShowLaunchTiming(); break;
+    case cWinTiming:   Bar_ShowTiming(); break;
     case cNextTK:      Bar_NextTK(); break;          /* the find bar, TK mode */
     case cBack:        Link_Back(); break;
     case cTplArticle: case cTplBook: case cTplEssay:
