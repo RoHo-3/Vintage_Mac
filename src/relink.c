@@ -67,7 +67,7 @@ static void PartName(const char *s, long n, Boolean utf8, unsigned char *name)
 
 /* The new name as a link writes it: spaces and the characters that end
    or break a link escaped (%20), the rest as the text stores it. */
-static short LinkForm(const unsigned char *name, Boolean utf8, char *out)
+short RL_LinkForm(const unsigned char *name, Boolean utf8, char *out)
 {
     static const char kHexD[] = "0123456789ABCDEF";
     short i, o = 0;
@@ -133,7 +133,7 @@ long RL_Rewrite(const char *t, long n, char *out, long cap, const RLJob *j, shor
             long u = i + 2;              /* the url: to ')', no space or line end */
             for (k = u; k < n && t[k] != ')' && t[k] != ' ' && t[k] != '\r' && t[k] != '\n'; k++) ;
             if (k < n && t[k] == ')' && k > u && Find(t + u, k - u, j, &at, &len)) {
-                if (fn < 0) fn = LinkForm(j->newName, j->utf8, form);
+                if (fn < 0) fn = RL_LinkForm(j->newName, j->utf8, form);
                 if (o + (u + at - i) + fn > cap) return -1;
                 while (i < u + at) out[o++] = t[i++];
                 for (k = 0; k < fn; k++) out[o++] = form[k];

@@ -585,6 +585,79 @@ Boolean Doc_IsOpen(short wd, const unsigned char *name)
         && v1 == v2 && d1 == d2;
 }
 
+/* Insert Image (Cmd-K): pick a picture file with the Mac's Open dialog and
+   a link to it, ![name](path), goes on its own line, its description
+   selected to type over. The path is from this document's folder, as
+   Markdown writes it, so the image shows in other apps; here the line
+   shows as a placeholder (the app never loads images). */
+static Boolean ParentDir(short vol, long dir, long *parent)
+{
+    CInfoPBRec ci;
+    Str63 nm;
+    ci.dirInfo.ioCompletion = NULL;
+    ci.dirInfo.ioNamePtr = nm;
+    ci.dirInfo.ioVRefNum = vol;
+    ci.dirInfo.ioFDirIndex = -1;
+    ci.dirInfo.ioDrDirID = dir;
+    if (dir <= 2 || PBGetCatInfoSync(&ci) != noErr) return false;
+    *parent = ci.dirInfo.ioDrParID;
+    return true;
+}
+
+Boolean Doc_InsertImage(void)
+{
+    SFReply reply;
+    GrafPtr port;
+    short dv, fv, i, k, n = 0, up = -1, j, nd, nf;
+    long dd, fd, docUp[16], fileUp[16];
+    char line[300], form[100];
+    unsigned char alt[40], folder[40];
+    if (!gHasFile || !Files_DirOfWD(gVRef, &dv, &dd)) {
+        Chrome_ShowMessage((const unsigned char *)"\pSave first to insert an image", 3);
+        return false;
+    }
+    Files_SetDialogFolder(gVRef);        /* the dialog opens beside the document */
+    GetPort(&port);
+    SFGetFile(DialogSpot(), (ConstStringPtr)"\p", NULL, -1, NULL, NULL, &reply);
+    SetPort(port);
+    if (!reply.good) return false;
+    if (!Files_DirOfWD(reply.vRefNum, &fv, &fd) || fv != dv) {
+        Chrome_ShowMessage((const unsigned char *)"\pPick a picture on the same disk as the document", 3);
+        return false;
+    }
+    /* the folders above each, to the disk; the first they share */
+    docUp[0] = dd;
+    for (nd = 1; nd < 16 && ParentDir(dv, docUp[nd - 1], &docUp[nd]); nd++) ;
+    fileUp[0] = fd;
+    for (nf = 1; nf < 16 && ParentDir(fv, fileUp[nf - 1], &fileUp[nf]); nf++) ;
+    for (j = 0; j < nf && up < 0; j++)
+        for (i = 0; i < nd; i++)
+            if (fileUp[j] == docUp[i]) { up = i; break; }
+    if (up < 0) return false;
+    j--;                                 /* fileUp[j] is the shared folder */
+    line[n++] = '!'; line[n++] = '[';
+    for (i = 1; i <= reply.fName[0] && i <= 39; i++) alt[i] = reply.fName[i];
+    alt[0] = (unsigned char)(i - 1);
+    for (i = alt[0]; i > 1 && alt[i] != '.'; i--) ;
+    if (i > 1) alt[0] = (unsigned char)(i - 1);   /* "harbour.png": "harbour" */
+    for (i = 1; i <= alt[0]; i++)
+        if (alt[i] != '[' && alt[i] != ']') line[n++] = (char)alt[i];
+    line[n++] = ']'; line[n++] = '(';
+    for (i = 0; i < up && n < 200; i++) { line[n++] = '.'; line[n++] = '.'; line[n++] = '/'; }
+    for (k = j - 1; k >= 0 && n < 200; k--) {   /* down to the picture's folder */
+        if (!Files_FolderName(fv, fileUp[k], folder)) return false;
+        i = RL_LinkForm(folder, false, form);
+        BlockMoveData(form, line + n, i); n += i;
+        line[n++] = '/';
+    }
+    i = RL_LinkForm(reply.fName, false, form);
+    if (n + i + 1 > 290) return false;
+    BlockMoveData(form, line + n, i); n += i;
+    line[n++] = ')';
+    Ed_InsertOwnLines(line, n, 2, (short)(2 + alt[0]));   /* the description */
+    return true;
+}
+
 /* The Library renamed a file: the open document (and its journal) follow,
    and a hand-picked name stops following the first line. */
 Boolean Doc_RenameFile(short wd, const unsigned char *from, const unsigned char *to)

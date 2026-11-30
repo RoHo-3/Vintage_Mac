@@ -161,7 +161,9 @@ validates and adjusts.
   sample (only table rows changed), editor/table and editor/tablefuzz
   host tests. 0.08: look at wide tables on the SE/30 (rows wrap; no
   column alignment, by design).
-- **Image placeholders** and an Insert Image command.
+- **Image placeholders** and an Insert Image command. **Built (217)**;
+  golden sample images.md, host test editor/img. 0.08: try Insert Image
+  with pictures in a writing's folder and on another disk.
 - **Smart typography** (curly quotes, em dash, ellipsis as you type; off
   by default, as it changes the Markdown source): **built (196)**,
   Settings › Smart quotes and dashes; never in code; Undo gives back the

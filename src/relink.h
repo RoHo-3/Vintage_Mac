@@ -31,6 +31,10 @@ typedef struct {
 } RLJob;
 long RL_Rewrite(const char *t, long n, char *out, long cap, const RLJob *j, short *changed);
 
+/* A name as a link writes it: spaces and ( ) # % [ ] < > as %20 and so
+   on; the rest as UTF-8 (utf8) or MacRoman. Up to 3 bytes a character. */
+short RL_LinkForm(const unsigned char *name, Boolean utf8, char *out);
+
 #ifndef RELINK_HOST_TEST
 /* After a rename in folder dir of volume vol: rewrite the links in the
    writing it's in (nothing outside a writing). */

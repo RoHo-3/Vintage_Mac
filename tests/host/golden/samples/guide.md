@@ -4,6 +4,9 @@ Mac MD Write is a quiet Markdown writer for the compact Macs. This guide is an o
 
 ## This build adds
 
+- Images: Command-K, Insert Image links a picture file; the line shows as a box with its description, and the picture in other apps.
+- Help and Command-K answer questions: try "how do I add a table".
+- Links follow renames: rename a document or folder and the links to it in that writing are rewritten.
 - Simple tables: Command-K, Insert Table. Rows start with |; Tab goes from cell to cell.
 - Footnotes show as [1], tidy until you put the cursor in them.
 - Your existing Markdown documents: Import... at the top right of the Library copies a .md (or .txt) file into My Writings as a new writing; the original stays where it was. A floppy, a shared disk or a SCSI card brings files onto this Mac.
@@ -70,6 +73,10 @@ A simple table: rows start with |, and a line of dashes sits under the header, l
 | Shift-Tab     | The cell before                     |
 | Return        | A new row below                     |
 | Return, empty | Ends the table                      |
+
+An image is a link with ! in front, on a line of its own: ![a description](picture.png). This Mac doesn't load pictures, so the line shows as a box with the description and the file's name; put the cursor in it to see the Markdown. Command-K, Insert Image picks the file and writes the link. This one is an example (there's no such picture):
+
+![A harbour at dawn](harbour.png)
 
 ## The pill and Command-K
 

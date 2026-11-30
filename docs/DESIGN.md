@@ -414,7 +414,15 @@ The app never loads or decodes images (no practical PNG/JPEG decoding on a
 - An image line shows as a two-line dotted placeholder: picture glyph, alt
   text, filename. On the cursor line the raw `![alt](path)` shows instead.
 - Image lines are saved byte-for-byte, so images added on a modern machine
-  survive. No Insert Image command in v1 (type the syntax by hand).
+  survive. **Built (217):** an image alone on its line (not in a list,
+  quote or code) is one layout line twice the body's height: a dotted box,
+  a small picture glyph, the alt text in bold ("Image" if none) and the
+  file in Monaco 9. The cursor in the paragraph (or Cmd-M) shows the
+  Markdown. An image inside a sentence stays text. **Insert Image**
+  (Cmd-K, 0.07): the Mac's Open dialog, beside the document; the link is
+  written as a relative path ("../" and folders as needed, %20 for
+  spaces) on its own line, the description selected to type over. A
+  picture on another disk can't be linked (said in the strip).
 - **Links whose target is an image or any non-Markdown file** render as
   links; their pill offers Copy Path instead of Open.
 - The Library and the project blade show non-Markdown files (images, PDFs)

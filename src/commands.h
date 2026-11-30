@@ -20,7 +20,7 @@ enum {
     cTiming, cQuit,
     cNextTK, cInsertTK, cBack,
     cFocusMinutes, cFocusWords, cFocusClear, cHistory,
-    cFootnote, cTable, cJumpFootnote, cFollowLink, cCuts,
+    cFootnote, cTable, cImage, cJumpFootnote, cFollowLink, cCuts,
     cFind, cFindAgain, cFindPrev, cReplaceAll, cVerOlder, cVerNewer, cVerNow, cVerCopy,
     cHelp, cAbout, cStats, cGallery,
     cTplArticle, cTplBook, cTplEssay, cTplJournal, cTplScript, cTplStory

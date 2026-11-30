@@ -145,7 +145,16 @@ typedef struct {
 
 static short LineH(long line)
 {
+    if (line < LY_Count() && LY_Image(line))
+        return 2 * LH(0) + 6;            /* the image placeholder's two rows */
     return LH(line < LY_Count() ? LY_Level(line) : 0);
+}
+
+/* What decides a line's height: its level, and whether it's an image. */
+static short LineKind(long line)
+{
+    if (line < 0 || line >= LY_Count()) return 0;
+    return (short)(LY_Level(line) | (LY_Image(line) ? 16 : 0));
 }
 
 static void GetLine(long line, LineInfo *li)
@@ -502,6 +511,57 @@ static void ViewBands(void)
     SetRect(&r, L, yb, R + 1, yb + 1); PaintRect(&r);
 }
 
+/* An image alone on its line, ![alt](path), away from the cursor: a
+   dotted box two rows tall with a small picture, the alt text and the
+   file's name (DESIGN.md, Images). The cursor in it shows the Markdown. */
+static void DrawImageLine(LineInfo *li, short y, short h)
+{
+    Rect r, g;
+    long p = li->ps, e = li->pe, a0, a1, u0, u1;
+    short x, n, gx, gy;
+    char buf[80];
+    while (p < e && TB_Char(p) != '[') p++;
+    a0 = p + 1;
+    for (a1 = a0; a1 < e && TB_Char(a1) != ']'; a1++) ;
+    u0 = a1 + 2;
+    for (u1 = u0; u1 < e && TB_Char(u1) != ')' && TB_Char(u1) != ' '; u1++) ;
+    SetRect(&r, li->x0, y + 2, li->right, y + h - 2);
+    PenPat(&qd.gray);
+    FrameRect(&r);
+    PenNormal();
+    gx = r.left + 8;                     /* the picture: a frame, hills, a sun */
+    gy = y + (h - 14) / 2;
+    SetRect(&g, gx, gy, gx + 20, gy + 14);
+    FrameRect(&g);
+    MoveTo(gx + 2, gy + 11); LineTo(gx + 7, gy + 6); LineTo(gx + 11, gy + 10);
+    LineTo(gx + 13, gy + 8); LineTo(gx + 17, gy + 11);
+    SetRect(&g, gx + 12, gy + 3, gx + 16, gy + 7);
+    FrameOval(&g);
+    x = gx + 30;
+    SetFont(0, true, false);             /* the alt text, or "Image" */
+    for (n = 0, p = a0; p < a1 && n < 79; p++) buf[n++] = (char)TB_Char(p);
+    if (n == 0) { const char *im = "Image"; for (n = 0; n < 5; n++) buf[n] = im[n]; }
+    while (n > 0 && x + TextWidth(buf, 0, n) > r.right - 6) n--;
+    MoveTo(x, y + 3 + Asc(0));
+    DrawText(buf, 0, n);
+    TextFont(kFontMonaco);               /* the file, as the link names it */
+    TextSize(9);
+    TextFace(0);
+    for (n = 0, p = u0; p < u1 && n < 79; p++) {
+        char c = (char)TB_Char(p);
+        if (c == '%' && p + 2 < u1 && TB_Char(p + 1) == '2' && TB_Char(p + 2) == '0') { c = ' '; p += 2; }
+        buf[n++] = c;
+    }
+    while (n > 0 && x + TextWidth(buf, 0, n) > r.right - 6) n--;
+    MoveTo(x, y + 3 + LH(0) + 10);
+    DrawText(buf, 0, n);
+    if (HasSel() && SelStart() <= li->ps && SelEnd() >= li->pe) {
+        InsetRect(&r, 1, 1);             /* all of it selected */
+        InvertRect(&r);
+    }
+    SetFont(0, false, false);
+}
+
 static void DrawLine(long line, short y)
 {
     Rect r, dst;
@@ -536,6 +596,10 @@ static void DrawLine(long line, short y)
         goto done;
 
     GetLine(line, &li);
+    if (LY_Image(line)) {                /* a placeholder: the app shows no images */
+        DrawImageLine(&li, y, h);
+        goto done;
+    }
     base = y + Asc(li.level == kTableLevel ? 0 : li.level);   /* table rows: the body's */
 
     /* the heading prefix hangs in the margin while the cursor is here */
@@ -797,9 +861,10 @@ static Boolean ScrollToCaret(void)
 static void Rewrap(long pos)
 {
     long first, oldCount, newCount;
+    short was = LineKind(LY_LineOf(pos));
     if (!LY_Update(pos, 0, 0, &first, &oldCount, &newCount))
         return;
-    if (oldCount == newCount)
+    if (oldCount == newCount && LineKind(LY_LineOf(pos)) == was)
         DrawLines(first, first + newCount);
     else
         DrawLines(first, kToEnd);
@@ -893,7 +958,7 @@ static Boolean Replace(long from, long oldLen, const char *src, long newLen,
                        long newCaret)
 {
     long first, oldCount, newCount, oldCaret = gCaret;
-    short oldLevel = LY_Count() > 0 ? LY_Level(LY_LineOf(from)) : 0;
+    short oldLevel = LY_Count() > 0 ? LineKind(LY_LineOf(from)) : 0;
 
     HideCaret();
     if (oldLen > 0 || newLen > 0)        /* journal sees the change first */
@@ -918,7 +983,7 @@ static Boolean Replace(long from, long oldLen, const char *src, long newLen,
         newCount = 1;
     }
     if (!ScrollToCaret()) {
-        if (oldCount == newCount && LY_Level(LY_LineOf(from)) == oldLevel)
+        if (oldCount == newCount && LineKind(LY_LineOf(from)) == oldLevel)
             DrawLines(first, first + newCount);
         else
             DrawLines(first, kToEnd);    /* lines below moved */
@@ -1694,9 +1759,18 @@ void Ed_ReplaceRange(long a, long b, const char *s, long n)
 void Ed_InsertTable(void)
 {
     static const char kT[] = "| Column | Column |\r| --- | --- |\r|   |   |";
-    char buf[64];
+    Ed_InsertOwnLines(kT, sizeof kT - 1, 2, 8);   /* "Column", to type over */
+}
+
+/* Text that stands on lines of its own (a table, an image): at the
+   cursor's line if it's empty, else after it, with a blank line before
+   and after when words are there; [selA, selB) of it selected after. */
+void Ed_InsertOwnLines(const char *kT, short tn, short selA, short selB)
+{
+    char buf[300];
     short n = 0, i;
     long len = TB_Len(), at = HasSel() ? SelEnd() : gCaret, ls = MD_ParaStart(at), start;
+    if (tn > 290) return;
     if (at > ls) {                       /* mid-line: after the line, a blank */
         at = RowEnd(at);                 /* line between */
         buf[n++] = '\r';
@@ -1704,7 +1778,7 @@ void Ed_InsertTable(void)
     } else if (ls >= 2 && TB_Char(ls - 2) != '\r')
         buf[n++] = '\r';                 /* words just above: a blank line */
     start = at + n;
-    for (i = 0; kT[i]; i++) buf[n++] = kT[i];
+    for (i = 0; i < tn; i++) buf[n++] = kT[i];
     if (at < len && TB_Char(at) != '\r') {
         buf[n++] = '\r';                 /* words after it on this line: */
         buf[n++] = '\r';                 /* they follow a blank line */
@@ -1713,7 +1787,7 @@ void Ed_InsertTable(void)
     gTyping = false;                     /* line, or they'd join the table */
     SetSel(at, at);
     Edit(at, 0, buf, n, false);
-    SetSel(start + 2, start + 8);        /* "Column", to type over */
+    SetSel(start + selA, start + selB);
 }
 
 /* Tab / Shift-Tab in a list: nest the item(s) a level deeper or shallower. */

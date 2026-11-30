@@ -61,11 +61,16 @@ int main(int argc, char **argv)
         TB_Copy(s, len, line);
         line[len] = 0;
         for (i = 0; i < len; i++) if ((unsigned char)line[i] < 32) line[i] = '~';
-        printf("L%ld %ld-%ld%s lvl=%d kind=%d q=%d ld=%d fo=%d%s |%s|\n", k, s, e,
+        printf("L%ld %ld-%ld%s lvl=%d kind=%d q=%d ld=%d fo=%d%s%s |%s|\n", k, s, e,
                LY_IsParaStart(k) ? " P" : "", LY_Level(k), MD_KIND(blk), MD_QUOTE(blk),
                MD_LISTDEPTH(blk), MD_FENCEOPEN(blk) ? 1 : 0,
 #ifdef HAVE_LY_TABLE
                LY_Table(k) ? " TABLE" : "",
+#else
+               "",
+#endif
+#ifdef HAVE_LY_IMAGE
+               LY_Image(k) ? " IMAGE" : "",
 #else
                "",
 #endif

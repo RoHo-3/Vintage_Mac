@@ -50,6 +50,7 @@ static const Command kCommands[] = {
     { cQuote,       "Write",    "Quote",                "blockquote block quote citation cite",        "Cmd-Shift-'", "Make this paragraph a quote. Or type > and a space; >> for a quote inside a quote." },
     { cFootnote,    "Write",    "Insert Footnote",      "note reference citation source endnote",     "", "Puts a numbered mark ([^1]) at the cursor and its note at the end of the document, with the cursor in the note ready to type. Jump to Footnote goes back. Or type [^1] yourself and a line starting [^1]: at the end." },
     { cTable,       "Write",    "Insert Table",         "table grid columns rows cells chart tabular", "", "Puts a small table at the cursor: a header row, the --- line under it and one empty row, with the first header selected to type over. Tab goes to the next cell (past the last, a new row); Shift-Tab goes back; Return adds a row, and Return on an empty row ends the table. Or type rows yourself, each starting with |." },
+    { cImage,       "Write",    "Insert Image\311",     "picture photo illustration figure graphic png jpeg gif", "", "Pick a picture file and a link to it, ![description](its path), goes on its own line with the description selected to type over. The picture shows in other apps; here the line shows as a box with the description and the file's name (this Mac doesn't load pictures). Put the cursor in it to see the Markdown." },
     { cInsertTK,    "Write",    "Insert TK",            "placeholder to come mark later fill in xxx",  "", "Puts TK at the cursor: a placeholder for a fact, name or number to fill in later, so you can keep writing. Next TK finds each one; the drawer marks documents that still have some. Or just type TK." },
     { cUndo,        "Write",    "Undo",                 "revert back mistake",                         "Cmd-Z", "Take back the last change." },
     { cRedo,        "Write",    "Redo",                 "again forward",                               "Cmd-Shift-Z", "Put back what Undo took." },
@@ -288,6 +289,9 @@ void Cmd_Run(short id)
         break;
     case cTable:
         Ed_InsertTable();
+        break;
+    case cImage:
+        Doc_InsertImage();
         break;
     case cJumpFootnote:
         if (!Ed_JumpFootnote())

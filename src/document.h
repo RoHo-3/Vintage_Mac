@@ -27,6 +27,7 @@ Boolean Doc_Reopen(void);       /* launch: reopen it; false = none */
 
 /* For the Library. wd: a working directory (files.h). */
 Boolean Doc_HasFile(void);
+Boolean Doc_InsertImage(void);     /* Cmd-K Insert Image: pick a picture, link it */
 short   Doc_WD(void);                  /* its folder's working directory */
 const unsigned char *Doc_Name(void);   /* the file's name (if it has one) */
 Boolean Doc_Location(short *vol, long *dirID);

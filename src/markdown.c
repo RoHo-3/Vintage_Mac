@@ -15,7 +15,8 @@ static short   gCLevel;
 static long    gCaretAbs = -1;             /* where the writer is typing */
 
 static unsigned char gBlock, gCBlock;      /* block info of the last parse */
-static Boolean gTable, gCTable;            /* the last parse was a table row */
+static Boolean gTable, gCTable;
+static Boolean gImage, gCImage;            /* ... an image on its own line */            /* the last parse was a table row */
 static short   gForceFence = -1;           /* layout: fence state, or -1 */
 static short   gCFence = -1;
 static MD_FenceQuery gFenceQuery;
@@ -24,6 +25,7 @@ void MD_ForceFence(short inFence) { gForceFence = inFence; }
 void MD_SetFenceQuery(MD_FenceQuery q) { gFenceQuery = q; }
 unsigned char MD_Block(void) { return gBlock; }
 Boolean MD_Table(void) { return gTable; }
+Boolean MD_Image(void) { return gImage; }
 
 short MD_Indent(unsigned char blk)
 {
@@ -328,6 +330,7 @@ const unsigned char *MD_Parse(long start, long end, Boolean active,
         *level = gCLevel;
         gBlock = gCBlock;
         gTable = gCTable;
+        gImage = gCImage;
         return gSty;
     }
     if (!Reserve(len + 1))
@@ -338,6 +341,7 @@ const unsigned char *MD_Parse(long start, long end, Boolean active,
     *level = 0;
     p = 0;
     gTable = false;
+    gImage = false;
 
     if (fenceIn) {                       /* inside a ``` block: all code */
         if (IsFence(start, end)) {
@@ -439,6 +443,22 @@ const unsigned char *MD_Parse(long start, long end, Boolean active,
         if (q < len && gTxt[q] == '|') {
             gTable = true;
             goto finish;
+        }
+    }
+
+    /* an image on a line of its own, ![alt](path): away from the cursor
+       (and with the markers hidden) it shows as a placeholder, since the
+       app never loads images; the line is parsed as usual all the same */
+    if (*level == 0 && kind == 0 && quote == 0 && !active && cpos < 0) {
+        long a = p, b = len, k;
+        while (a < b && gTxt[a] == ' ') a++;
+        while (b > a && (gTxt[b - 1] == ' ' || gTxt[b - 1] == '\t')) b--;
+        if (b - a >= 5 && gTxt[a] == '!' && gTxt[a + 1] == '[' && gTxt[b - 1] == ')') {
+            for (k = a + 2; k < b && gTxt[k] != ']' && gTxt[k] != '['; k++) ;
+            if (k + 2 < b && gTxt[k] == ']' && gTxt[k + 1] == '(') {
+                for (k += 2; k < b - 1 && gTxt[k] != ')'; k++) ;
+                if (k == b - 1) gImage = true;
+            }
         }
     }
 
@@ -580,5 +600,6 @@ finish:
     gCActive = active;
     gCLevel = *level;
     gCTable = gTable;
+    gCImage = gImage;
     return gSty;
 }

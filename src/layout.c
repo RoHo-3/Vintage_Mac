@@ -5,6 +5,7 @@
 #define kParaBit  0x80             /* gPara: line starts a paragraph */
 #define kLevelMask 0x07            /* gPara: heading level 0-6 */
 #define kTableBit  0x08            /* gPara: a table row (drawn in Monaco) */
+#define kImageBit  0x10            /* gPara: an image placeholder (one line) */
 #define kTableLevel 7              /* what a table row measures as */
 
 static long          *gStart;     /* first char of each line */
@@ -120,7 +121,7 @@ static Boolean Generate(long s, long stop, Boolean fence, Boolean *fenceOut)
     const unsigned char *sty = 0;
     short level = 0, width = gWidth;
     unsigned char blk = 0;
-    Boolean newPara = true, hard, ok = true, table = false;
+    Boolean newPara = true, hard, ok = true, table = false, image = false;
 
     gTmpN = 0;
     for (;;) {
@@ -131,15 +132,21 @@ static Boolean Generate(long s, long stop, Boolean fence, Boolean *fenceOut)
             sty = MD_Parse(ps, pe, gShowMarks, &level);
             blk = MD_Block();
             table = MD_Table();
+            image = MD_Image();
             fence = MD_FENCEOPEN(blk);
             width = gWidth - MD_Indent(blk);
         }
         if (!TmpAdd(s, (unsigned char)((newPara ? kParaBit : 0) | level
-                                        | (table ? kTableBit : 0)), blk)) {
+                                        | (table ? kTableBit : 0)
+                                        | (image ? kImageBit : 0)), blk)) {
             ok = false;
             break;
         }
-        next = WrapLine(s, len, ps, pe, sty, table ? kTableLevel : level, width, &hard);
+        if (image) {                     /* the placeholder: one line, unwrapped */
+            hard = pe < len;
+            next = hard ? pe + 1 : len;
+        } else
+            next = WrapLine(s, len, ps, pe, sty, table ? kTableLevel : level, width, &hard);
         if (stop >= 0 && next >= stop)   /* reached an untouched paragraph */
             break;
         if (next >= len) {
@@ -263,6 +270,7 @@ Boolean LY_Update(long from, long oldLen, long newLen,
 long  LY_Count(void) { return gN; }
 short LY_Level(long line) { return gPara[line] & kLevelMask; }
 Boolean LY_Table(long line) { return (gPara[line] & kTableBit) != 0; }
+Boolean LY_Image(long line) { return line >= 0 && line < gN && (gPara[line] & kImageBit) != 0; }
 unsigned char LY_Block(long line) { return gBlk[line]; }
 Boolean LY_IsParaStart(long line) { return (gPara[line] & kParaBit) != 0; }
 

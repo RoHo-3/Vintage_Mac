@@ -277,6 +277,11 @@ static const char *const kGuide[] = {
     "its first header selected to type over. Tab goes to the next cell (past "
     "the last, a new row), Shift-Tab goes back; Return adds a row, Return on "
     "an empty row ends the table. Rows start with |; keep tables simple.\r",
+    "- **Images**: Cmd-K, Insert Image, then pick the picture file: a link "
+    "to it, ![description](path), goes on its own line with the description "
+    "selected to type. This Mac doesn't load pictures, so the line shows as "
+    "a box with the description and the file's name; the cursor in it shows "
+    "the Markdown. Other apps show the picture.\r",
     "- **Cuts**: Cmd-K, Move to Cuts takes the selection out and keeps it in "
     "Cuts.md beside the document, so nothing cut is lost.\r",
     "- **Focus**: in the drawer, set a goal in minutes or words (Custom... "

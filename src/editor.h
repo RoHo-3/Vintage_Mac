@@ -70,6 +70,7 @@ short   Ed_NextTK(short *which);     /* select the next TK; how many there are *
 void    Ed_InsertTK(void);
 
 void Ed_InsertTable(void);
+void Ed_InsertOwnLines(const char *t, short n, short selA, short selB);
 void Ed_ReplaceRange(long a, long b, const char *s, long n);   /* one Undo */          /* a 2-column table at the cursor */
 Boolean Ed_InsertFootnote(void);    /* false inside a note */
 Boolean Ed_JumpFootnote(void);      /* mark <-> note; false if on neither */
