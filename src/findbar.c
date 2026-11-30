@@ -58,9 +58,9 @@ static long   gCount, gBefore;           /* "2 of 3": gBefore + 1 of gCount */
 static unsigned long gSeenEdit;          /* recount after the page changes */
 static Boolean gTK;                      /* TK mode: Next TK, the TK rule */
 static void SetTK(Boolean on);
-void Bar_OpenReplace(void);
 static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB, gCloseR;
-static Boolean gWithRepl;                /* Find and Replace: the second row */
+static Boolean gWithRepl;                /* Find and Replace: the second row
+                                            (always, in the find window) */
 static Rect    gPendOrigin, gOrigin;     /* the drawer row it opened from */
 static Boolean gPend, gHasOrigin;        /* (opened by keyboard: none) */
 static Boolean gHelpFolded;              /* Help: the text and code folded away */
@@ -385,7 +385,7 @@ void Bar_Draw(void)
         VersionLabel(lab);
         TitleBar(lab);
     } else {
-        CStr(gWithRepl ? "Find and Replace" : gTK ? "Find TKs" : "Find", t);
+        CStr(gTK ? "Find TKs" : gWithRepl ? "Find and Replace" : "Find", t);
         TitleBar(t);
         if (gWithRepl) {
             short top = kTitleH + kRowH;
@@ -506,7 +506,7 @@ static void BarOpen(char mode)
 /* Next TK: the find bar in TK mode, on the next TK after the cursor. */
 void Bar_NextTK(void)
 {
-    if (gMode != 'f' && gMode != 'h' && gMode != 'H') BarOpen('f');
+    if (gMode != 'f' && gMode != 'h' && gMode != 'H') { gWithRepl = true; BarOpen('f'); }
     SetTK(true);
     CStr("TK", gFind);
     SetFieldText(gFindTE, gFind);
@@ -520,22 +520,7 @@ void Bar_OpenFind(void)
 {
     if (gMode == 'h' || gMode == 'H') { Focus(kFocusFind); RedrawFields(); return; }
     if (gMode == 'f') { Focus(kFocusFind); RedrawFields(); return; }
-    gWithRepl = false;                   /* Find alone: one row */
-    BarOpen('f');
-}
-
-/* Cmd-K Replace: Find and Replace, the second row in place. */
-void Bar_OpenReplace(void)
-{
-    if (gMode == 'h' || gMode == 'H') { SysBeep(1); return; }   /* read only */
-    if (gMode == 'f' && gWithRepl) { Focus(kFocusRepl); RedrawFields(); return; }
-    gWithRepl = true;
-    if (gMode == 'f') {                  /* the bar grows a row */
-        Ed_SetFrame(true, Bar_Height() - 20);
-        Bar_Draw();
-        Focus(kFocusRepl);
-        return;
-    }
+    gWithRepl = true;                    /* one window: Find and Replace */
     BarOpen('f');
 }
 
@@ -767,7 +752,6 @@ Boolean Bar_Paste(void)
 void Bar_Replace(Boolean all)
 {
     long a, b, n;
-    if (gMode == 'f' && !gWithRepl) { Bar_OpenReplace(); return; }   /* nothing to put in yet */
     SyncFind();
     if (gSearchDirty) { gSearchDirty = false; Ed_SetHighlight(gFind); }
     if (gMode != 'f' || !gFind[0]) { SysBeep(1); return; }

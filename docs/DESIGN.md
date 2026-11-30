@@ -232,13 +232,16 @@ Esc does) names it: Find, Find and Replace, Find TKs, a version ("Nov 27
 colons, the fields (square, text 3 px inside, as the Dialog Manager draws
 them), and Mac push buttons, inverted while pressed: Next (the default,
 ringed: Return) and Previous; Replace and Replace All on the second row;
-Older and Newer on a version. Cmd-F opens Find alone; Cmd-H (or Cmd-K
-Replace…) adds the second row in place. From a drawer row (a version,
+Older and Newer on a version. **Find and Replace are one window**
+(Robert, Nov 30): Cmd-F, Cmd-K Find… and the drawer's Find… all open it
+with both rows. There is no Cmd-H: on today's macOS it hides the
+emulator's window (so it can't be tested in Snow), and it isn't the
+Windows Ctrl-H either way, so Replace has no key of its own. From a drawer row (a version,
 Find…, Help) the window opens with the Finder's zoom: twelve dotted
 outlines growing from the row to the screen, a tick each (Robert's pick,
 "Transition A"); closing it (Esc or the close box) zooms back to that
 row's place, as the Finder sends a closing window back to its icon.
-Opened from the keyboard (Cmd-F, Cmd-H, Cmd-?), it opens and closes
+Opened from the keyboard (Cmd-F, Cmd-?), it opens and closes
 without a zoom: there's no place to come from or go back to. While the bar is open the page is framed with a
 modal dialog's border (thin outer line, 2 px gap, 3 px inner line, dimmed
 outside), and the word count, clock and save dot stay hidden. The notes

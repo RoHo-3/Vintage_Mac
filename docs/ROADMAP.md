@@ -207,9 +207,9 @@ validates and adjusts.
        The content should pop in and out at once.
     4. History's zoom is quick, but the screen takes up to six seconds to
        show the version afterward: it looks hung.
-    5. Find from the drawer has no Replace row. Either the drawer gets a
-       Replace... row opening the same window with the second row, or
-       Find and Find and Replace become one window (decide with Robert).
+    5. Find from the drawer has no Replace row. **Decided (Robert, Nov
+       30): one window**, both rows from Cmd-F, Cmd-K and the drawer;
+       Cmd-H removed. **Built.**
 - **Help: collapse the header** (Robert, 0.06 review): a triangle at the
   top of Help folds away the text and QR code, leaving only the Search
   row (Search, Next, Previous); the panel slides up so more of Help shows.
@@ -226,9 +226,11 @@ validates and adjusts.
 - **Export: plain text (marks removed), Markdown as is, and RTF**
   (Robert, Nov 29), with Fountain for scripts.
 - **The first-line naming rule** stays as built; closed.
-- **Replace is Cmd-H** (Robert, Nov 29; as Ctrl-H on Windows; free on
-  System 6/7, where Hide had no key). **Find:** on the page and in History
-  (your own writing), **Search:** in Help.
+- **No Cmd-H; Find and Replace are one window** (Robert, Nov 30; was
+  "Replace is Cmd-H", Nov 29). Modern macOS hides the emulator on Cmd-H,
+  so it can't be tested in Snow, and it isn't the Windows Ctrl-H anyway.
+  Cmd-F opens the one window, both rows. **Built.** **Find:** on the page
+  and in History (your own writing), **Search:** in Help.
 - **Help that answers "How do I…"** (Robert, 0.06 review): map everyday
   phrasings to topics and commands, so "how do I make something bold",
   "back up my files" or "create a new template" find the right Help line
