@@ -21,7 +21,7 @@ static const Command kCommands[] = {
     { cJumpFootnote,"Navigate", "Jump to Footnote",     "note mark back reference endnote go",        "", "From a footnote mark to its note, and back." },
     { cFollowLink,  "Navigate", "Follow Link",          "open link go url page document cmd-click",   "", "Open the document the link under the cursor points to (or Cmd-click it)." },
     { cFind,        "Write",    "Find\311",             "search look for locate word", "Cmd-F", "Find a word or phrase in this document." },
-    { cReplace,     "Write",    "Replace\311",          "find change swap substitute replace word", "", "Find and replace: a second row to change what's found." },
+    { cReplace,     "Write",    "Replace\311",          "find change swap substitute replace word", "Cmd-H", "Find and replace: a second row to change what's found." },
     { cFindAgain,   "Write",    "Find Again",           "next match search repeat",                   "Cmd-G", "The next match of what you last looked for." },
     { cFindPrev,    "Write",    "Find Previous",        "back match search before",                   "Cmd-Shift-G", "The previous match." },
     { cReplaceAll,  "Write",    "Replace All",          "change every all matches find swap",         "", "Replace every match at once (one Undo takes it back)." },

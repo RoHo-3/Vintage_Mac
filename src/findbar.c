@@ -269,7 +269,9 @@ static void DrawFindRow(short top)
     Rect r;
     Str63 t;
     UIFont(10, 0);
-    CStr(gTK ? "TKs:" : gMode == 'f' ? "Find:" : "Search:", t);
+    CStr(gTK ? "TKs:" : gMode == 'H' ? "Search:" : "Find:", t);   /* Find: your own
+                                            writing (the page, History); Search:
+                                            someone else's (Help) */
     MoveTo(14, top + 16); DrawString(t);
     SetRect(&gFindR, kFieldX, top + 4, kFieldX + kFieldW, top + 20);
     DrawField(&gFindR, gFindTE);

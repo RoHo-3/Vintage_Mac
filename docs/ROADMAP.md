@@ -153,7 +153,6 @@ validates and adjusts.
   Settings › Smart quotes and dashes; never in code; Undo gives back the
   plain characters.
 - **Decide the first-line naming rule** (see Polish below).
-- **Find existing .md files** (migration), if it makes v1.
 - **Native-look pass on the top-bar screens** (Robert, 0.06 review):
   Find & Replace, History and Help share the bar at the top; make its
   fields, buttons, labels and strip read like the Mac's own (System 6/7
@@ -177,9 +176,21 @@ validates and adjusts.
   top of Help folds away the text and QR code, leaving only the Search
   row (Search, Next, Previous); the panel slides up so more of Help shows.
   The state is remembered. **Built (192).**
-- **Per-writing milestones** (from 0.06): story, novella and novel
-  lengths; all TKs filled; a Book's chapters started.
-- **Decide: keep or remove Rename** (from 0.06's quality pass).
+- **Per-writing milestones** (Robert, Nov 29): a writing reaches the
+  award lengths, novelette 7,500 words, novella 17,500, novel 40,000;
+  every TK filled across the whole writing (not per document); a Book's
+  chapters all started.
+- **Rename stays** (Robert, Nov 29). 0.08's test pass covers it: rename a
+  document, a writing, one that's linked to, one open in History.
+- **Migration is out** (Robert, Nov 29): no hunting for .md files. Help
+  and the Product Guide say how to bring existing ones in (Library ›
+  Import…), **done (201)**.
+- **Export: plain text (marks removed), Markdown as is, and RTF**
+  (Robert, Nov 29), with Fountain for scripts.
+- **The first-line naming rule** stays as built; closed.
+- **Replace is Cmd-H** (Robert, Nov 29; as Ctrl-H on Windows; free on
+  System 6/7, where Hide had no key). **Find:** on the page and in History
+  (your own writing), **Search:** in Help.
 - **Help that answers "How do I…"** (Robert, 0.06 review): map everyday
   phrasings to topics and commands, so "how do I make something bold",
   "back up my files" or "create a new template" find the right Help line
@@ -521,9 +532,5 @@ Tabled for after v1; each needs a design talk before any code.
   Until then: nothing in the file format may preclude it. Documents are plain
   UTF-8 Markdown; the journal format is documented in STORAGE.md.
 
-- **Find existing .md files (migration).** A Library affordance that searches
-  the Mac's disks for Markdown files made elsewhere and copies them into
-  My Writings (each in a writing of its own, like Import), so moving to the app is one step. Copies, never
-  moves; skips Writings itself and the Trash; shows what it found before
-  copying. Classic search: PBCatSearch on HFS volumes that support it,
-  otherwise a recursive catalog walk.
+- **Find existing .md files (migration):** out (Robert, Nov 29); Help
+  explains Library › Import… instead.

@@ -63,6 +63,10 @@ static const char kWelcome[] =
     "## This build adds\r"
     "\r"
     "- Footnotes show as [1], tidy until you put the cursor in them.\r"
+    "- Your existing Markdown documents: Import... at the top right of the "
+    "Library copies a .md (or .txt) file into My Writings as a new writing; "
+    "the original stays where it was. A floppy, a shared disk or a SCSI "
+    "card brings files onto this Mac.\r"
     "- Links between documents: Command-click one to go there, and "
     "Command-[ to come back. The Book title page links to its Outline, "
     "chapters and notes. A web link shows its address and a QR code: scan "
@@ -451,6 +455,8 @@ static void DoCommandKey(EventRecord *ev)
     }
     if (c == '?' || (shift && c == '/')) { Bar_Help(); return; }   /* Cmd-? */
     if (c == 'f') { Bar_OpenFind(); return; }                 /* Cmd-F */
+    if (c == 'h') { Bar_OpenReplace(); return; }              /* Cmd-H: Replace (as
+                                                                 Ctrl-H on Windows) */
     if (c == '[') { Link_Back(); return; }                    /* Cmd-[: back along links */
     if (c == 'g') { Bar_Next(shift ? -1 : 1); return; }       /* Cmd-G, Cmd-Shift-G */
     if (c == '<' || c == '>' || (shift && (c == ',' || c == '.'))) {

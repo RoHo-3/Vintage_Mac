@@ -256,6 +256,11 @@ static const char *const kGuide[] = {
     "- **Templates**, at the bottom: Article, Book, Essay, Journal, Script and "
     "Short Story, each with a link to a guide on writing one well.\r",
     "- **New**: a new writing here, or a new document inside the one you're in.\r",
+    "## Your existing Markdown documents\r",
+    "Import... at the top right of the Library copies a Markdown file (.md, "
+    ".txt or .markdown) into My Writings as a new writing; the original "
+    "stays where it was. To get files onto this Mac, a floppy, a shared disk "
+    "or a SCSI card all work.\r",
     "## The writing screen\r",
     "- Just type. Markdown marks (# for headings, ** for bold) hide when the "
     "cursor leaves a paragraph; Cmd-M shows them everywhere.\r",
