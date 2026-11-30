@@ -26,6 +26,7 @@ set(SOURCES
     src/tk.c
     src/findbar.c
     src/about.c
+    src/qr.c
     src/celebrate.c
     src/stats.c
     src/textbuf.c

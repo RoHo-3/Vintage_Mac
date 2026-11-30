@@ -383,9 +383,15 @@ paragraph. Built in 116: **Cmd-click** a link (or Cmd-K, Follow Link with
 the caret in it) to open a document it names by a relative path from this
 document's folder, as standard Markdown writes it: `Outline.md`,
 `Chapters/Chapter%201.md`, `../Book.md`; `#section` parts are ignored for
-now. A plain click still only places the caret. Web links say "Web links
-open on a modern computer" (no browser to hand them to on System 6; the
-FrogFind wrapping waits for that). The Book title page links to its
+now. A plain click still only places the caret. **A web link opens a card**
+(About's family): the address written out (Monaco 9) and as a QR code
+made on the Mac (qr.c: byte mode, level M, versions 1-10, up to 213
+characters; longer, the card says so and shows the address alone); any
+key or click returns to the line. Robert chose this over FrogFind (Nov
+29, the one-pager "Web links on an old Mac"): it works on System 6 with no
+network and keeps the page in view. About and Help encode the Issues
+address the same way, so every code in the app comes from one encoder.
+Back (Cmd-[) returns along followed links. The Book title page links to its
 Outline, Chapter 1 and the three Notes. Known gap: renaming a linked
 document breaks links to it. The rest of this section waits. Every
 template carries one "How To Write Great <Kind>" link to a free

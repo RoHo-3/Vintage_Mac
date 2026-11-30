@@ -140,13 +140,10 @@ validates and adjusts.
   the script's `#` line).
 - **Links, the rest:** a Links blade (what links here), a back stack for
   jumps, links that survive a rename (resolve by name inside the app).
-- **Web links through FrogFind:** the code and its setting (wrap
-  `http://frogfind.com/read.php?a=<url>` at click time, files keep the
-  plain link); Robert's look on real hardware is in 0.08. **Under review
-  (Nov 29):** a one-pager, "Web links on an old Mac: FrogFind or a QR
-  code?", recommends a QR card for web links instead (works on System
-  6, no network, keeps the page) and FrogFind as a v.next option.
-  Robert to decide.
+- **Web links: a QR card** (Robert, Nov 29, over FrogFind): Cmd-click a
+  web link for its address and a QR code made on the Mac; About and Help
+  use the same encoder. **Built.** FrogFind moves to v.next as an option
+  for writers with a System 7 browser. 0.08: scan from the SE/30's screen.
 - **Links: Back** (Cmd-[) along followed links: **built (198)**.
 - **Fix the links host test:** `./a%2` (a broken % escape) fails, and
   did before 198.

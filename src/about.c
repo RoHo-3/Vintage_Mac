@@ -6,6 +6,11 @@
  * the project's Issues page, where problems and ideas are collected. Any
  * key or click closes it.
  *
+ * A web link (Cmd-click, or Follow Link): this Mac can't open the modern
+ * web, so a card of the same kind shows the address, written out and as a
+ * QR code for a phone (Robert's choice over FrogFind, Nov 29). Every QR
+ * code in the app is made here, on the Mac, by qr.c.
+ *
  * Help (Cmd-?, Cmd-K > Help..., or the drawer): a read-only page shown in
  * place, like a past version (findbar.c), so it scrolls and can be
  * searched. It explains the Library, the writing screen and the drawer,
@@ -26,7 +31,7 @@
 #include <ToolUtils.h>
 #include <string.h>
 
-#include "qr.inc"
+#include "qr.h"
 
 #define STR2(x) #x
 #define STR(x) STR2(x)
@@ -45,23 +50,44 @@ static const char kAbout[] =
 void About_Init(WindowPtr w) { gWin = w; }
 Boolean About_IsOpen(void) { return gOpen; }
 
-/* The QR code at (x, y), scale pixels a module, with its white border. */
-void QR_Draw(short x, short y, short scale)
+const char kIssuesURL[] = "https://github.com/RoHo-3/Vintage_Mac/issues";
+
+/* Make the code for text, unless it's the one made last (masks and error
+   correction take a moment on a 68000). Modules a side, or 0. */
+static short Code(const char *text)
+{
+    static char last[256];
+    static short size;
+    if (size && !strcmp(text, last)) return size;
+    size = QR_Make(text);
+    strncpy(last, text, sizeof last - 1);
+    last[sizeof last - 1] = 0;
+    return size;
+}
+
+/* The QR code for text at (x, y), scale pixels a module, with its white
+   border (four modules, as the standard asks). */
+void QR_Draw(const char *text, short x, short y, short scale)
 {
     Rect r;
-    short i, j;
-    SetRect(&r, x, y, x + (kQRSize + 8) * scale, y + (kQRSize + 8) * scale);
+    short i, j, n = Code(text);
+    if (!n) return;
+    SetRect(&r, x, y, x + (n + 8) * scale, y + (n + 8) * scale);
     EraseRect(&r);
-    for (i = 0; i < kQRSize; i++)
-        for (j = 0; j < kQRSize; j++)
-            if (kQR[i * kQRRow + j / 8] & (0x80 >> (j % 8))) {
+    for (i = 0; i < n; i++)
+        for (j = 0; j < n; j++)
+            if (QR_Dark(j, i)) {
                 short px = x + (j + 4) * scale, py = y + (i + 4) * scale;
                 SetRect(&r, px, py, px + scale, py + scale);
                 PaintRect(&r);
             }
 }
 
-short QR_Width(short scale) { return (kQRSize + 8) * scale; }
+short QR_Width(const char *text, short scale)
+{
+    short n = Code(text);
+    return n ? (n + 8) * scale : 0;
+}
 
 /* Draw text in a column, wrapped at spaces; returns the next baseline. */
 short About_Wrap(const char *t, short x, short y, short width, short lineH)
@@ -85,6 +111,69 @@ short About_Wrap(const char *t, short x, short y, short width, short lineH)
     return y;
 }
 
+/* ---- a web link, shown for a phone --------------------------------------- */
+
+static char gLink[256];                  /* the link card's address, or "" */
+
+/* Text with no spaces (an address) in a column, broken wherever the
+   width runs out; returns the next baseline. */
+static short WrapHard(const char *t, short x, short y, short width, short lineH, short maxLines)
+{
+    short n = (short)strlen(t), start = 0, lines = 0;
+    while (start < n && lines < maxLines) {
+        short end = start, w = 0;
+        while (end < n && w + CharWidth(t[end]) <= width) w += CharWidth(t[end++]);
+        if (end == start) end++;
+        MoveTo(x, y);
+        DrawText(t, start, end - start);
+        start = end;
+        y += lineH;
+        lines++;
+    }
+    return y;
+}
+
+static void DrawLinkCard(void)
+{
+    Rect sh;
+    short qx, scale, n = Code(gLink);
+    scale = n && (n + 8) * 3 <= 150 ? 3 : 2;
+    SetRect(&gCard, 46, 60, 466, 60 + 180);
+    sh = gCard;
+    OffsetRect(&sh, 3, 3);
+    PaintRect(&sh);
+    EraseRect(&gCard);
+    FrameRect(&gCard);
+    qx = n ? gCard.right - 12 - (n + 8) * scale : gCard.right - 12;
+    TextFont(3); TextSize(12); TextFace(bold);
+    MoveTo(gCard.left + 14, gCard.top + 22);
+    DrawString((const unsigned char *)"\pA web link");
+    TextSize(10); TextFace(0);
+    About_Wrap(n ? "This Mac can't open the modern web. Scan the code with your "
+                   "phone, or type the address on another computer:"
+                 : "This Mac can't open the modern web, and the address is too "
+                   "long for a code. Type it on another computer:",
+               gCard.left + 14, gCard.top + 42, qx - gCard.left - 26, 13);
+    TextFont(4); TextSize(9);            /* the address, in Monaco */
+    WrapHard(gLink, gCard.left + 14, gCard.top + 90, qx - gCard.left - 26, 11, 6);
+    if (n) QR_Draw(gLink, qx, gCard.top + 12, scale);
+    TextFont(3); TextSize(9);
+    MoveTo(gCard.left + 14, gCard.bottom - 10);
+    DrawString((const unsigned char *)"\pAny key or click returns to your writing");
+}
+
+/* A web link: its card (the same family as About; any key closes it). */
+void About_OpenLink(const char *url)
+{
+    Cel_Stop();
+    if (!gWin) return;
+    strncpy(gLink, url, sizeof gLink - 1);
+    gLink[sizeof gLink - 1] = 0;
+    Ed_HideCaret();
+    gOpen = true;
+    About_Draw();
+}
+
 void About_Draw(void)
 {
     Rect sh;
@@ -92,6 +181,7 @@ void About_Draw(void)
     short y, qx;
     if (!gOpen) return;
     SetPort(gWin);
+    if (gLink[0]) { DrawLinkCard(); return; }
     SetRect(&gCard, 56, 70, 456, 70 + 160);
     sh = gCard;
     OffsetRect(&sh, 3, 3);
@@ -110,11 +200,11 @@ void About_Draw(void)
     }
     MoveTo(gCard.left + 14, gCard.top + 35);
     DrawString(line);
-    qx = gCard.right - 12 - QR_Width(3);
+    qx = gCard.right - 12 - QR_Width(kIssuesURL, 3);
     TextSize(10);
     y = About_Wrap(kAbout, gCard.left + 14, gCard.top + 56, qx - gCard.left - 26, 13);
     (void)y;
-    QR_Draw(qx, gCard.top + 14, 3);
+    QR_Draw(kIssuesURL, qx, gCard.top + 14, 3);
     TextSize(9);
     MoveTo(gCard.left + 14, gCard.bottom - 10);
     DrawString((const unsigned char *)"\pAny key or click closes this");
@@ -125,6 +215,7 @@ void About_Open(void)
 {
     Cel_Stop();                          /* a card covers the page: no square */
     if (!gWin) return;
+    gLink[0] = 0;                        /* About itself, not a link */
     Ed_HideCaret();
     gOpen = true;
     About_Draw();
@@ -134,6 +225,7 @@ void About_Close(void)
 {
     if (!gOpen) return;
     gOpen = false;
+    gLink[0] = 0;
     SetPort(gWin);
     InvalRect(&gWin->portRect);          /* the page comes back by update */
 }
@@ -217,7 +309,9 @@ Boolean Help_Build(Ptr *text, long *len)
     Put(&b, "## Telling us what you think\r");
     Put(&b, "Problems and ideas are collected on the project's Issues page: "
             "scan the QR code above with a phone, or type "
-            "github.com/RoHo-3/Vintage_Mac/issues on a modern computer.\r");
+            "github.com/RoHo-3/Vintage_Mac/issues on another computer. "
+            "A web link in your writing works the same way: Cmd-click it "
+            "for its address and a code for your phone.\r");
     *text = b.p;
     *len = b.n;
     return true;

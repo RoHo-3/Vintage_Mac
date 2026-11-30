@@ -3,7 +3,8 @@
  * Cmd-K with the cursor in one, opens a link to another document: its url
  * is a path from this document's folder, as Markdown writes it anywhere
  * ("Outline.md", "Notes/Places.md", "../Book.md", spaces as %20). Web
- * links can't open on this Mac; the strip says so.
+ * links can't open on this Mac: a card shows the address and a QR code
+ * for a phone (about.c).
  */
 #include "links.h"
 
@@ -13,6 +14,7 @@
 #include "files.h"
 #include "chrome.h"
 #include "editor.h"
+#include "about.h"
 #include <Files.h>
 #endif
 
@@ -142,9 +144,9 @@ Boolean Link_Follow(const char *url)
     long dir;
     unsigned char seg[32], last[32];
     Boolean have = false;
-    if (Link_IsWeb(url)) {
-        Say("Open web links on a modern computer", NULL);
-        return false;
+    if (Link_IsWeb(url)) {               /* this Mac can't open it: a card */
+        About_OpenLink(url);             /* with the address and a QR code */
+        return true;
     }
     if (!Doc_Location(&vol, &dir)) { Say("Save first to follow links", NULL); return false; }
     last[0] = 0;

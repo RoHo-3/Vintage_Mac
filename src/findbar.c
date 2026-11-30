@@ -362,7 +362,7 @@ void Bar_Draw(void)
     SetRect(&r, 0, 0, gWin->portRect.right, Bar_Height());
     EraseRect(&r);
     if (gMode == 'H') {                  /* Help: the title, the text and code */
-        short qx = gWin->portRect.right - 12 - QR_Width(2);
+        short qx = gWin->portRect.right - 12 - QR_Width(kIssuesURL, 2);
         CStr("Help", t);
         TitleBar(t);
         DrawFold();
@@ -374,7 +374,7 @@ void Bar_Draw(void)
                    "QR code. It opens a link to GitHub where you can create an "
                    "\"Issue\" with your question, or feedback.",
                    14, kTitleH + 15, qx - 14 - 14, 13);
-        QR_Draw(qx, kTitleH + 2, 2);
+        QR_Draw(kIssuesURL, qx, kTitleH + 2, 2);
         }
     } else if (gMode == 'h') {           /* a version: its date, where it sits */
         VersionLabel(lab);
