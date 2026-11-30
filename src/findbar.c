@@ -20,6 +20,7 @@
 #include "document.h"
 #include "chrome.h"
 #include "about.h"
+#include "drawer.h"
 #include "files.h"
 #include <Quickdraw.h>
 #include <Fonts.h>
@@ -60,6 +61,8 @@ static void SetTK(Boolean on);
 void Bar_OpenReplace(void);
 static Rect   gFindR, gReplR, gPrevR, gNextR, gReplB, gAllB, gCloseR;
 static Boolean gWithRepl;                /* Find and Replace: the second row */
+static Rect    gPendOrigin, gOrigin;     /* the drawer row it opened from */
+static Boolean gPend, gHasOrigin;        /* (opened by keyboard: none) */
 static Boolean gHelpFolded;              /* Help: the text and code folded away */
 static Rect    gFoldR;                   /* Help: the disclosure triangle */
 
@@ -476,8 +479,20 @@ void Bar_Next(short dir)
 
 void Bar_Init(WindowPtr w) { gWin = w; }
 
+/* The drawer row the next window opens from: closing it zooms back there,
+   as the Finder sends a closing window back to its icon. */
+void Bar_SetOrigin(const Rect *r)
+{
+    gPendOrigin = *r;
+    gPend = true;
+    if (gMode) { gOrigin = *r; gHasOrigin = true; gPend = false; }   /* already open */
+}
+
 static void BarOpen(char mode)
 {
+    gHasOrigin = gPend;                  /* from the drawer, or not */
+    gOrigin = gPendOrigin;
+    gPend = false;
     gMode = mode;
     Focus(kFocusFind);
     Chrome_HideForView();                /* a window: no word count or clock */
@@ -539,6 +554,10 @@ void Bar_Close(void)
     gWithRepl = false;
     Ed_SetFrame(false, 0);               /* redraws the page, unframed */
     Chrome_Draw();
+    if (gHasOrigin && gWin) {            /* back to the row it came from */
+        gHasOrigin = false;
+        Drawer_Zoom(&gWin->portRect, &gOrigin);
+    }
 }
 
 /* ---- viewing a version ---------------------------------------------------- */

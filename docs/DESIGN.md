@@ -226,7 +226,10 @@ Older and Newer on a version. Cmd-F opens Find alone; Cmd-H (or Cmd-K
 Replace…) adds the second row in place. From a drawer row (a version,
 Find…, Help) the window opens with the Finder's zoom: twelve dotted
 outlines growing from the row to the screen, a tick each (Robert's pick,
-"Transition A"). While the bar is open the page is framed with a
+"Transition A"); closing it (Esc or the close box) zooms back to that
+row's place, as the Finder sends a closing window back to its icon.
+Opened from the keyboard (Cmd-F, Cmd-H, Cmd-?), it opens and closes
+without a zoom: there's no place to come from or go back to. While the bar is open the page is framed with a
 modal dialog's border (thin outer line, 2 px gap, 3 px inner line, dimmed
 outside), and the word count, clock and save dot stay hidden. The notes
 below are the earlier design; where they differ, this paragraph holds.

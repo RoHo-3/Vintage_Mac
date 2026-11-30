@@ -33,4 +33,6 @@ void    Drawer_Idle(void);          /* closes a hover-opened drawer the pointer 
 void Drawer_GalleryIdle(void);         /* the gallery returns after a play */
 void Drawer_GalleryCancel(void);
 
+void Drawer_Zoom(const Rect *from, const Rect *to);   /* the Finder's zoom */
+
 #endif

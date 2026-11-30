@@ -15,6 +15,7 @@ Boolean Bar_IsHelp(void);              /* Help is shown */
 short   Bar_Height(void);
 void    Bar_OpenFind(void);            /* Cmd-F */
 void    Bar_OpenReplace(void);         /* Cmd-K Replace: the second row */
+void    Bar_SetOrigin(const Rect *r);  /* the drawer row it opened from */
 void    Bar_NextTK(void);              /* the bar in TK mode, next TK */
 void    Bar_Next(short dir);           /* Cmd-G (1), Cmd-Shift-G (-1) */
 void    Bar_Replace(Boolean all);

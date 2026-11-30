@@ -832,22 +832,23 @@ static void RowRect(short i, Rect *r)
     SetRect(r, x + 1, y, x + kPanelW - 2, y + kRowH);
 }
 
-/* The Finder's zoom: twelve dotted outlines growing from the row picked
-   to the screen's edge, one a tick, each drawn and taken away in XOR, so
-   nothing is left behind and it costs a Mac Plus almost nothing. */
-static void ZoomFrom(const Rect *from)
+/* The Finder's zoom: twelve dotted outlines from one rectangle to
+   another (a row picked to the screen's edge, and back on closing), one a
+   tick, each drawn and taken away in XOR, so nothing is left behind and
+   it costs a Mac Plus almost nothing. */
+void Drawer_Zoom(const Rect *from, const Rect *to)
 {
-    Rect to = gWin->portRect, r;
+    Rect r;
     short k;
     SetPort(gWin);
     PenPat(&qd.gray);
     PenMode(patXor);
     for (k = 1; k <= 12; k++) {
         unsigned long t = TickCount();
-        r.left   = from->left   + (short)((long)(to.left   - from->left)   * k / 12);
-        r.top    = from->top    + (short)((long)(to.top    - from->top)    * k / 12);
-        r.right  = from->right  + (short)((long)(to.right  - from->right)  * k / 12);
-        r.bottom = from->bottom + (short)((long)(to.bottom - from->bottom) * k / 12);
+        r.left   = from->left   + (short)((long)(to->left   - from->left)   * k / 12);
+        r.top    = from->top    + (short)((long)(to->top    - from->top)    * k / 12);
+        r.right  = from->right  + (short)((long)(to->right  - from->right)  * k / 12);
+        r.bottom = from->bottom + (short)((long)(to->bottom - from->bottom) * k / 12);
         FrameRect(&r);
         while (TickCount() - t < 1) ;
         FrameRect(&r);                   /* (XOR: gone again) */
@@ -964,19 +965,23 @@ static void Activate(short i)
     case aVersion:                       /* shown in place, read only; Cmd-< and
                                             Cmd-> step, Esc is now, Cmd-K opens
                                             it as a copy */
-        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
+        {   Rect from; RowRect(i, &from); Drawer_Close();
+            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
         Bar_View((short)r->arg);
         break;
     case aFindVersions:                  /* the latest version, Find ready */
-        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
+        {   Rect from; RowRect(i, &from); Drawer_Close();
+            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
         if (Bar_View(-1)) Bar_OpenFind();
         break;
     case aFind:
-        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
+        {   Rect from; RowRect(i, &from); Drawer_Close();
+            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
         Bar_OpenFind();
         break;
     case aHelp:
-        {   Rect from; RowRect(i, &from); Drawer_Close(); ZoomFrom(&from); }
+        {   Rect from; RowRect(i, &from); Drawer_Close();
+            Drawer_Zoom(&from, &gWin->portRect); Bar_SetOrigin(&from); }
         Bar_Help();
         break;
     case aSmart:                         /* curly quotes, em dashes: as typed */
